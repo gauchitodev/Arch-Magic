@@ -2,7 +2,7 @@
 
 > Un teléfono gamer que quiere ser una ThinkPad.
 
-**No es práctico.** Android ya hace casi todo esto mejor y con menos pasos. Pero quería un Arch en el bolsillo, y el **RedMagic 10 Pro** tiene un slider, gatillos de hombro y un ventilador esperando que alguien les dé otro uso.
+Android solo no alcanza para todo. Quería un Linux de verdad en el bolsillo, con los mismos programas que en la PC, y el **RedMagic 10 Pro** además tiene un slider, gatillos de hombro y un ventilador esperando que alguien les dé otro uso.
 
 Arch-Magic es la bitácora de ese capricho: una guía y un conjunto de scripts para meter Arch Linux en el teléfono, con Claude Code, un asistente de voz que se activa con los gatillos, una línea de gestos como la de Motorola para moverse entre pantallas, Sway que pasa solo de modo móvil a escritorio y un launcher propio.
 
@@ -16,7 +16,7 @@ Arch Linux ARM corriendo en el RedMagic 10 Pro (10.0.9 EEA): chroot sobre el ker
 
 ## 🤔 ¿Para qué?
 
-Para nada imprescindible. Para todo lo demás:
+Lo que se gana y lo que se pierde:
 
 | Lo que se gana | Lo que se pierde |
 |---|---|
@@ -27,12 +27,14 @@ Para nada imprescindible. Para todo lo demás:
 
 ### ¿Qué hace Arch que no pueda hacer Android?
 
-Siendo honestos, casi todo lo de la terminal ya lo hace **Termux** solo. Lo que Termux no puede es correr programas hechos para un Linux "normal" (con glibc), porque Android es otra base. Ahí Arch sí suma:
+**Termux** ya resuelve mucho en la terminal. Lo que no puede es correr programas hechos para un Linux "normal" (con glibc), porque Android es otra base. Ahí Arch sí suma:
 
 - **Claude Code nativo en el teléfono.** El instalador oficial no soporta Android; adentro de Arch se instala igual que en la PC. Probado en este RM10 Pro.
 - **Cualquier programa compilado para Linux ARM:** binarios de GitHub, lo que hay en los repos de Arch Linux ARM y el AUR, sin parches ni adaptaciones.
 - **Apps de escritorio de verdad en un monitor:** Firefox, LibreOffice y GIMP de escritorio, no sus versiones para celular, con teclado y mouse.
 - **El mismo entorno que la PC:** los mismos comandos, scripts y configuraciones que en la laptop.
+- **Un asistente que ve y toca el teléfono.** Desde Arch, Claude Code saca capturas y manda toques por ADB local (por un socket privado que las otras apps no pueden usar), así que puede revisar y ajustar el mismo teléfono en el que corre.
+- **Programar y desplegar proyectos de verdad.** Node, git, gh y ssh como en la PC: una versión entera del [MenchoBot](https://menchobot.com), del código al servidor, salió desde el teléfono.
 
 ¿Y por qué Arch y no Debian, que haría lo mismo? Por los loles. I use Arch btw.
 
