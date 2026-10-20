@@ -34,7 +34,7 @@ Lo que se gana y lo que se pierde:
 - **Apps de escritorio de verdad en un monitor:** Firefox, LibreOffice y GIMP de escritorio, no sus versiones para celular, con teclado y mouse.
 - **El mismo entorno que la PC:** los mismos comandos, scripts y configuraciones que en la laptop.
 - **Un asistente que ve y toca el teléfono.** Desde Arch, Claude Code saca capturas y manda toques por ADB local (por un socket privado que las otras apps no pueden usar), así que puede revisar y ajustar el mismo teléfono en el que corre.
-- **Programar y desplegar proyectos de verdad.** Node, git, gh y ssh como en la PC: una versión entera del [MenchoBot](https://menchobot.com), del código al servidor, salió desde el teléfono.
+- **Programar y desplegar proyectos de verdad.** Node, git, gh y ssh como en la PC: una versión entera de un proyecto propio (un bot de WhatsApp en Node), del código al servidor, salió desde el teléfono.
 
 ¿Y por qué Arch y no Debian, que haría lo mismo? Por los loles. I use Arch btw.
 
