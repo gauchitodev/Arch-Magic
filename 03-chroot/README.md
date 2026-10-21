@@ -95,6 +95,24 @@ El resto de `/sdcard` y las particiones de Android **no se ven** desde Arch. Es 
 - **Red restringida por grupo**: el kernel de Android solo deja usar internet a los grupos `aid_inet` (3003) y `aid_net_raw` (3004). Se crean en Arch y se agregan root, tu usuario y `alpm`, que es con el que pacman descarga.
 - **Los montajes se pierden entre sesiones de su**: el script usa `su --mount-master` (Magisk y KernelSU) para que queden en el espacio de nombres global.
 
+## Lo que el kernel de Android no trae
+
+Arch usa el kernel del teléfono (6.6.30, armado por Google para Android): no hay máquina virtual ni emulación. Las llamadas al sistema son las de cualquier Linux, y por eso los programas de Arch andan. Lo que cambia es qué viene incluido. Revisado en `/proc/config.gz` del NX789J:
+
+| Falta | Qué no anda |
+|---|---|
+| systemd como PID 1 (el 1 es el `init` de Android) | `systemctl`: los servicios se arrancan a mano o con scripts. Los avisos de systemd en pacman son inofensivos |
+| System V IPC y colas POSIX (`CONFIG_SYSVIPC`, `CONFIG_POSIX_MQUEUE`) | PostgreSQL, y todo lo que use `shmget` (como MIT-SHM en X11) |
+| User y PID namespaces (`CONFIG_USER_NS`, `CONFIG_PID_NS`) | Docker, Podman, Flatpak y bubblewrap. Chrome y Electron, solo con `--no-sandbox` |
+| btrfs y NTFS | Pendrives en NTFS (FAT32 y ext4 sí) |
+
+A favor:
+
+- **Páginas de 4K.** Otros teléfonos con Android 15 usan 16K, y con eso mucho software se rompe.
+- **Módulos de CAN y USB-serie cargados**: `can`, `slcan`, `vcan`, `usbserial`, `ftdi_sio` y `cdc_acm`. Faltan `cp210x` y `ch341`, que son los de los adaptadores baratos.
+- **El matador de procesos de Android no cuenta a Arch.** Los procesos del chroot quedan fuera del grupo de la app de Termux, así que una compilación larga no se corta por eso.
+- **La GPU se puede usar**: ver [`07-gpu/`](../07-gpu/).
+
 ## Si algo falla
 
 - **pacman no descarga nada** (`failed retrieving file`): revisá que `alpm` esté en `aid_inet` con `id alpm`. Si sigue fallando, en `/etc/pacman.conf` comentá `DownloadUser = alpm`.

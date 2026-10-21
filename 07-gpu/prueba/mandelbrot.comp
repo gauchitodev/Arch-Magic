@@ -1,0 +1,41 @@
+#version 450
+// ✦ Cada hilo de la GPU calcula un píxel del conjunto de Mandelbrot.
+// La misma cuenta está en prueba.c (pixel_cpu): si cambia acá, cambia allá.
+
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(std430, binding = 0) writeonly buffer Imagen { uint pixeles[]; };
+layout(push_constant) uniform Datos { uint ancho; uint alto; uint vueltas; };
+
+vec3 color(float t) {
+  const vec3 fondo = vec3(0.02, 0.05, 0.02);
+  const vec3 verde = vec3(0.212, 0.486, 0.169);   // #367C2B
+  const vec3 amarillo = vec3(1.0, 0.871, 0.0);    // #FFDE00
+  return t < 0.5 ? mix(fondo, verde, t * 2.0) : mix(verde, amarillo, t * 2.0 - 1.0);
+}
+
+void main() {
+  uvec2 p = gl_GlobalInvocationID.xy;
+  if (p.x >= ancho || p.y >= alto) return;
+
+  // Parado: lo largo del conjunto va a lo alto de la pantalla.
+  float paso = 2.5 / float(ancho);
+  float re = -0.75 + (float(p.y) - float(alto) * 0.5) * paso;
+  float im = (float(p.x) - float(ancho) * 0.5) * paso;
+
+  float zr = 0.0, zi = 0.0;
+  uint n = 0u;
+  while (n < vueltas && zr * zr + zi * zi < 256.0) {
+    float t = zr * zr - zi * zi + re;
+    zi = 2.0 * zr * zi + im;
+    zr = t;
+    n++;
+  }
+
+  vec3 c = vec3(0.0);
+  if (n < vueltas) {
+    float suave = float(n) + 1.0 - log2(log2(zr * zr + zi * zi) * 0.5);
+    c = color(sqrt(clamp(suave / 100.0, 0.0, 1.0)));
+  }
+  uvec3 b = uvec3(c * 255.0 + 0.5);
+  pixeles[p.y * ancho + p.x] = b.r | (b.g << 8) | (b.b << 16) | (255u << 24);
+}

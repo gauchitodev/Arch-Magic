@@ -35,6 +35,7 @@ Lo que se gana y lo que se pierde:
 - **El mismo entorno que la PC:** los mismos comandos, scripts y configuraciones que en la laptop.
 - **Un asistente que ve y toca el teléfono.** Desde Arch, Claude Code saca capturas y manda toques por ADB local (por un socket privado que las otras apps no pueden usar), así que puede revisar y ajustar el mismo teléfono en el que corre.
 - **Programar y desplegar proyectos de verdad.** Node, git, gh y ssh como en la PC: una versión entera de un proyecto propio (un bot de WhatsApp en Node), del código al servidor, salió desde el teléfono.
+- **La GPU desde Linux.** Vulkan 1.4 y OpenGL 4.6 con drivers libres (Turnip y Zink) compilados en el mismo teléfono: [`07-gpu/`](07-gpu/).
 
 ¿Y por qué Arch y no Debian, que haría lo mismo? Por los loles. I use Arch btw.
 
@@ -63,6 +64,17 @@ Esto **no** es "una consola de comandos para todo". WhatsApp, la cámara, los ma
 | Gatillos | ⏸️ No mandan nada fuera del modo juego |
 
 Tropiezos del día, por si te pasan: la **Barra lateral Z-Smart** de ZTE se abre con el mismo deslizamiento que el panel de sesiones de Termux (apagarla: buscar "Z-Smart" en Ajustes), y **Gboard** a veces deja de mandar el Enter en Termux (en prueba: `enforce-char-based-input = true` en `~/.termux/termux.properties`).
+
+**Día 6 (20/10).** Primera compilación de verdad, y fue un driver de GPU: Mesa compilado adentro de Arch, en el teléfono, en menos de 4 minutos cada vez ([`07-gpu/`](07-gpu/)).
+
+| | Estado |
+|---|---|
+| Vulkan con Turnip, por el driver de Android (kgsl) | ✅ Adreno 830, Vulkan 1.4. Un Mandelbrot de pantalla entera en 20 a 25 ms, entre 28 y 61 veces más rápido que un núcleo |
+| Ventanas de Arch en Termux:X11 | ✅ `vkcube` girando |
+| OpenGL con Zink | ✅ OpenGL 4.6 y ES 3.2, `glxgears` a ~405 FPS |
+| Sway con la GPU | ❌ wlroots necesita un dispositivo DRM de la GPU: sigue dibujando por CPU |
+
+Tropiezos del día: compilando, los **dos núcleos de 4,3 GHz llegan a 104 °C en segundos** (ahora se dejan afuera); y **la app del ventilador se trabó**: el botón decía prendido y giraba a 0 RPM. Con root se prende directo con `su -c 'echo 1 > /sys/kernel/fan/fan_enable'` (`0` lo apaga). Termux no puede leer `/sys` fuera del `su -c`: el resultado se mira desde Arch. De paso quedó anotado [qué no trae el kernel de Android](03-chroot/#lo-que-el-kernel-de-android-no-trae).
 
 ---
 
@@ -124,7 +136,7 @@ Los scripts no necesitan saber si hay root: [`en-arch.sh`](03-chroot/en-arch.sh)
 
 ## 🗺️ Hoja de ruta
 
-Las etapas 1 a 3 son la base: meter Arch en el teléfono. Las **4 a 6 son la magia**: el slider, la voz y el launcher son los que hacen que esto se use con el dedo y no solo con un teclado.
+Las etapas 1 a 3 son la base: meter Arch en el teléfono. Las **4 a 6 son la magia**: el slider, la voz y el launcher son los que hacen que esto se use con el dedo y no solo con un teclado. La 7 le da la GPU a Arch.
 
 | Etapa | Carpeta | Root | Qué hace |
 |---|---|:---:|---|
@@ -135,6 +147,7 @@ Las etapas 1 a 3 son la base: meter Arch en el teléfono. Las **4 a 6 son la mag
 | 4 | `04-input/` | ½ | Ventilador y ADB local (sin root); slider → teclado, gatillos → pantallas y voz, teclado BT (con root) |
 | 5 | `05-voice/` | ❌ | Asistente de voz: Whisper + Claude + TTS |
 | 6 | `06-launcher/` | ❌ | Launcher propio que reemplaza al de RedMagic |
+| 7 | `07-gpu/` | ❌ | La GPU desde Arch: Turnip (Vulkan) y Zink (OpenGL), compilados en el teléfono |
 | — | `termux/` | ❌ | Configuración de Termux, tmux y paleta |
 | — | `sway/` | ❌ | Sway anidado con modo móvil / escritorio |
 
@@ -272,6 +285,15 @@ Cualquier app que declare la categoría `HOME` puede ser launcher:
 
 Plan: empezar con un **trampolín** que abre Termux directo en Arch, después una **pantalla de cabina** con hora, batería y accesos. El launcher de RedMagic queda instalado como respaldo: no desactivarlo hasta que el propio sea estable.
 
+### Etapa 7 — GPU
+
+Android tiene su driver de la GPU, pero está hecho para la libc de Android y Arch no lo puede cargar. [Turnip](https://docs.mesa3d.org/drivers/freedreno.html), el driver libre de Mesa para Adreno, le habla a la GPU por el mismo driver del kernel que usa Android (kgsl), y [Zink](https://docs.mesa3d.org/drivers/zink.html) pone OpenGL arriba de Vulkan. El de los repos de Arch viene compilado solo para Linux de escritorio y acá no encuentra la GPU, así que se compila en el teléfono, sin `sudo`. Script en [`07-gpu/`](07-gpu/):
+
+```bash
+07-gpu/turnip.sh todo           # baja, compila y prueba
+07-gpu/con-turnip.sh glxgears   # cualquier programa con la GPU
+```
+
 ---
 
 ## 🪟 Sway: móvil y escritorio
@@ -281,6 +303,8 @@ Sway corre anidado dentro de Termux:X11 (render por CPU):
 ```bash
 WLR_BACKENDS=x11 WLR_RENDERER=pixman DISPLAY=:0 sway
 ```
+
+Con [Turnip](07-gpu/) Sway igual dibuja por CPU: wlroots necesita un dispositivo DRM de la GPU, y en Android la GPU está detrás de kgsl. Los programas que corren adentro de Sway sí pueden usar la GPU.
 
 La orientación se adapta sola a la pantalla:
 
@@ -355,6 +379,7 @@ Android para jugar, Arch para trabajar.
 - [Hilo RedMagic 10 Pro en XDA](https://xdaforums.com/t/redmagic-10-pro.4711211/)
 - [RedMagic wiki — RM10 Pro](https://mkonic.github.io/redmagic-wiki/rm10pro/overview)
 - [Termux](https://termux.dev), [Termux:X11](https://github.com/termux/termux-x11), [Amethyst](https://github.com/AngelAuraMC/Amethyst-Android)
+- [Mesa](https://mesa3d.org): Turnip y Zink
 - [sway-deere](https://github.com/gauchitodev/sway-deere)
 
 ---
