@@ -12,7 +12,9 @@
 # incluido, hasta reiniciar: de ahí en más anda sin red.
 #
 # El usuario `shell` de ADB puede sacar capturas, tocar la pantalla y manejar
-# apps, pero no tocar particiones ni datos de otras apps: menos que root.
+# apps. Sin root en el teléfono no llega a las particiones ni a los datos de
+# otras apps. Con el root de GhostLock sí: `adb shell` pasa a root con `su`,
+# así que el 5555 tiene que quedar cerrado a la red (ver candado-5555.sh).
 #
 # Anda en Termux (pkg install android-tools) y en Arch (pacman -S android-tools).
 # Cada lado tiene su propia llave: la primera vez, Android pregunta si la acepta.

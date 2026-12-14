@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """✦ Arch-Magic — la línea de abajo, como la de Motorola.
 
-🚧 Sin probar en el teléfono. Probado en una PC con Sway sin GPU y un dedo
+Sin probar en el teléfono. Probado en una PC con Sway sin GPU y un dedo
 virtual: se dibuja, reserva su lugar y los cuatro gestos andan.
 
 Una rayita violeta pegada al borde de abajo de la pantalla:

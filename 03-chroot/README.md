@@ -2,7 +2,7 @@
 
 Arch Linux ARM corriendo sobre el kernel de Android, casi nativo y con acceso real al hardware. **Requiere root** (Etapa 2).
 
-> ✅ **Probado en el teléfono (15/10/2026):** RM10 Pro, RedMagicOS 10.0.9 EEA, root de GhostLock. `instalar` (13 s, con la imagen ya bajada), `configurar` (saca kernel y firmware, Landlock no disponible → pacman sin sandbox, `-Syu` y `sudo git curl base-devel`), `entrar gauchito`, `sudo` con contraseña, y Claude Code instalado adentro con su instalador oficial (`curl -fsSL https://claude.ai/install.sh | bash`). Lo que apareció en el teléfono y no en la PC: el `mount` de Android no estaba en el PATH al pasar a root, y el usuario necesitaba un UID que no fuera 1000 (en Android es `system`). El `tar` de Termux no copia las *capabilities* de archivo: solo afecta a `newuidmap`/`newgidmap`. Falta probar en el teléfono: `huella` y `desmontar`. `entrar` muestra `tty: ttyname error`, sin consecuencias.
+> **Probado en el teléfono (15/10/2026):** RM10 Pro, RedMagicOS 10.0.9 EEA, root de GhostLock. `instalar` (13 s, con la imagen ya bajada), `configurar` (saca kernel y firmware, Landlock no disponible → pacman sin sandbox, `-Syu` y `sudo git curl base-devel`), `entrar gauchito`, `sudo` con contraseña, y Claude Code instalado adentro con su instalador oficial (`curl -fsSL https://claude.ai/install.sh | bash`). Lo que apareció en el teléfono y no en la PC: el `mount` de Android no estaba en el PATH al pasar a root, y el usuario necesitaba un UID que no fuera 1000 (en Android es `system`). El `tar` de Termux no copia las *capabilities* de archivo: solo afecta a `newuidmap`/`newgidmap`. Falta probar en el teléfono: `huella` y `desmontar`. `entrar` muestra `tty: ttyname error`, sin consecuencias.
 
 ## Uso
 
@@ -51,7 +51,7 @@ Cuando hagas `sudo` en Arch, aparece el cartel de Android con quién lo pide y *
 
 Por qué no se puede trampear desde Arch: el socket vive en una carpeta que es del usuario de Termux con permisos `700`. Los usuarios de Arch no pueden ni mirarla, así que no pueden poner un socket falso que conteste "OK". Solo root (o sea, sudo) llega.
 
-Probado en una PC con `sudo` y PAM de verdad y un sensor de mentira: huella buena entra sin contraseña, huella mala cae a la contraseña, y sin demonio también. Vuelto a probar el 13/10 con el comando en el cartel: huella buena, mala, sin demonio y huella que tarda demasiado. En esa prueba apareció que `pam_exec` corre el programa como el usuario y no como root, por eso la regla lleva `seteuid`.
+Probado en una PC con `sudo` y PAM de verdad y un sensor simulado: huella buena entra sin contraseña, huella mala cae a la contraseña, y sin demonio también. Vuelto a probar el 13/10 con el comando en el cartel: huella buena, mala, sin demonio y huella que tarda demasiado. En esa prueba apareció que `pam_exec` corre el programa como el usuario y no como root, por eso la regla lleva `seteuid`.
 
 ## Configuración
 
@@ -132,7 +132,7 @@ Mientras no haya root (o si no querés rootear): Arch con `proot-distro`. Es má
 
 Igual que con root, de `/sdcard` solo se ve `/sdcard/Arch-Magic` (en `/mnt/android`) y el repo aparece en `/opt/arch-magic`. El `/tmp` es el de Termux, para que Sway encuentre a Termux:X11.
 
-En proot, `sudo` no pide contraseña: root es de mentira y no puede tocar Android, así que no hay nada que proteger. Si `sudo` se queja de permisos (pasa en algunos proot), entrá como root con `ARCH_USUARIO=root ./en-arch.sh`.
+En proot, `sudo` no pide contraseña: el root es simulado y no puede tocar Android, así que no hay nada que proteger. Si `sudo` se queja de permisos (pasa en algunos proot), entrá como root con `ARCH_USUARIO=root ./en-arch.sh`.
 
 ## Con root o sin root: `en-arch.sh`
 

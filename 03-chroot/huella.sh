@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/bash
 # ✦ Arch-Magic — huella digital para sudo (lado Termux)
 #
-# 🚧 Bosquejo: escrito antes de que llegue el teléfono. Probado en una PC con
-# un sensor de mentira.
+# Borrador: escrito antes de que llegue el teléfono. Probado en una PC con
+# un sensor simulado.
 #
 # Linux no puede leer el sensor de huellas: lo maneja Android. Este demonio
 # hace de puente: cuando sudo pide permiso adentro de Arch, muestra el cartel

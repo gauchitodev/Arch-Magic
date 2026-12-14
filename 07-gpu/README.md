@@ -67,7 +67,7 @@ Ventanas: … ──▶ copia por CPU ──▶ Termux:X11 ──▶ pantalla
 | Todo desde cero con `turnip.sh todo` | 1333 piezas, 4 min 50 s con 8 pausas por calor, más las descargas |
 | `vulkaninfo` | `Adreno (TM) 830`, `turnip Mesa driver`, Vulkan 1.4 |
 | Mandelbrot de 1216×2688 (la pantalla entera) | GPU: 20 a 25 ms. Un núcleo: 0,7 a 1,2 s, según en cuál caiga la cuenta (de 28 a 61 veces más). 99,98 % de los píxeles iguales: la diferencia es el redondeo en el borde del fractal |
-| `vkcube` en Termux:X11 | ✅ |
+| `vkcube` en Termux:X11 | Sí |
 | `glxinfo` / `eglinfo` | OpenGL 4.6 y ES 3.2, `Accelerated: yes` |
 | `glxgears` a 1000×1000 | ~405 FPS (inflado: la copia por CPU no espera a la pantalla) |
 
@@ -77,13 +77,46 @@ Durante todo esto: procesador entre 51 y 64 °C, GPU a 38 °C, ningún error de 
 
 El Mandelbrot de la prueba, del tamaño de la pantalla: sirve de fondo.
 
+## Real-ESRGAN en la GPU
+
+El 21/10 se compiló [Real-ESRGAN ncnn Vulkan](https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan) contra el Turnip de arriba: una red que agranda fotos cuatro veces, corriendo en la Adreno desde Arch.
+
+| | |
+|---|---|
+| Foto de 3 MP agrandada ×4 (`realesrgan-x4plus`, pedazos de 128 px, fp32) | 7 minutos y medio |
+| Temperatura de la GPU | 54 °C como máximo |
+
+Para compilarlo:
+
+- El ncnn que trae el repo de Real-ESRGAN es de 2022. Se cambió por el [ncnn](https://github.com/Tencent/ncnn) `20260526`.
+- En la configuración de ncnn hay que dejar prendidas las capas `reshape`, `gemm` y `layernorm`, y `NCNN_SIMPLEVK=OFF`.
+- CMake 4 no acepta los `CMakeLists.txt` viejos sin `-DCMAKE_POLICY_VERSION_MINIMUM=3.5`.
+- La carpeta de modelos tiene que llamarse `models`.
+
+Lo que apareció:
+
+- **Con fp16 salen pedazos enteros en negro**, sin ningún aviso, y fp16 es como viene configurado. Pasa siempre con los blancos saturados, y con casi todo después del primer pedazo. No era memoria ni caché: las opciones de depuración de Turnip (`TU_DEBUG`) no cambian nada. Se arregla guardando todo en fp32, con tres líneas en `realesrgan.cpp`:
+
+  ```cpp
+  net.opt.use_fp16_packed = false;
+  net.opt.use_fp16_storage = false;
+  net.opt.use_int8_storage = false;
+  ```
+
+  Tarda un 60 % más.
+- **Con pedazos grandes, el vigilante de la GPU corta el trabajo.** Con 400 px por pedazo aparece `gpu timeout` en `dmesg`. La GPU se recupera sola, y con 128 px no pasó nunca.
+- Real-ESRGAN no tiene modo CPU: `-g -1` sale con error.
+- La red sola inventa: rellena el interior de las letras de un cartel y convierte el pasto en acuarela. Hay que fusionar el resultado con la foto original.
+
+El script de compilación y el parche todavía no están en el repo.
+
 ## Tropiezos
 
 - **Los núcleos 6 y 7 (4,3 GHz) llegan a 104 °C en segundos.** Al primer intento se compiló con 7 trabajos en todos los núcleos y ahí llegaron. `turnip.sh` usa solo los 6 medianos (`NUCLEOS=0-5`): quedan entre 51 y 64 °C, y si alguno pasa de 70 °C la compilación se pausa 2 o 3 segundos.
 - **Pausar a ninja no pausa a los compiladores.** ninja pone a cada uno en su propio grupo de procesos, así que `kill -STOP -GRUPO` no los alcanza: el primer freno no frenaba nada. Ahora congela proceso por proceso todo el árbol de ninja.
 - **GLX en Termux:X11.** Termux:X11 tiene DRI3 pero sin "multibuffer", y Mesa no arranca Zink por GLX: `DRI3 not available`. Con `LIBGL_KOPPER_DRI2=1` arranca, pero la vía DRI3 de Turnip se cae al armar la swapchain (`SIGBUS`, salta a la dirección `0x1`). Con `MESA_VK_WSI_DEBUG=sw` los cuadros se copian por CPU y anda. Las dos variables van en [`con-turnip.sh`](con-turnip.sh). EGL anda sin ninguna.
 - **El kernel no trae System V IPC**, así que no hay MIT-SHM con `shmget`. Mesa sigue sin él.
-- **Sway sigue dibujando por CPU.** wlroots necesita un dispositivo DRM de la GPU para usarla, y acá la GPU está detrás de kgsl. Los programas que corren adentro de Sway sí pueden usar la GPU.
+- **Sway dibujaría por CPU.** wlroots necesita un dispositivo DRM de la GPU para usarla, y acá la GPU está detrás de kgsl. Los programas que corran adentro de Sway sí podrían usar la GPU. Sway todavía no se probó en el teléfono.
 - **Sin `sudo` no hay pacman.** `turnip.sh` baja los paquetes del espejo y los abre en `~/turnip/deps`. El espejo es http, así que cada paquete se verifica con `gpgv` contra el llavero de pacman. El archivo de Mesa no publica sumas al lado del código: se compara con la de las notas de versión, que están en `docs.mesa3d.org`.
 
 ## Pendiente
@@ -91,4 +124,5 @@ El Mandelbrot de la prueba, del tamaño de la pantalla: sirve de fondo.
 - Medir `vkcube` como corresponde (la prueba hizo 2400 cuadros en menos de 60 s: al menos 40 por segundo).
 - Arreglar la vía DRI3, para no copiar cada cuadro por CPU.
 - Probar en proot, sin root. `/dev/kgsl-3d0` es de lectura y escritura para todos, así que debería andar.
-- Programas de verdad: `realesrgan-ncnn-vulkan` para agrandar fotos, juegos.
+- Subir al repo el script de compilación y el parche de Real-ESRGAN.
+- Juegos.

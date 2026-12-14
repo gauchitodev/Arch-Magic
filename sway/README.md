@@ -2,7 +2,7 @@
 
 Sway corriendo adentro de Arch y dibujando en Termux:X11.
 
-> 🚧 Sin probar en el teléfono. En una PC (13/10), con Sway sin GPU (pixman) a 1080×2400 y un dedo virtual: la línea se dibuja y reserva su lugar, los cuatro gestos hacen lo que dicen, y `default_orientation auto` apila en vertical en el teléfono y pone lado a lado en un monitor de 2560×1440.
+> Sin probar en el teléfono. En una PC (13/10), con Sway sin GPU (pixman) a 1080×2400 y un dedo virtual: la línea se dibuja y reserva su lugar, los cuatro gestos hacen lo que dicen, y `default_orientation auto` apila en vertical en el teléfono y pone lado a lado en un monitor de 2560×1440.
 
 | Archivo | Qué es |
 |---|---|
@@ -47,3 +47,16 @@ El repo no hace falta clonarlo adentro de Arch: `arch.sh` y `en-arch.sh` lo mues
 Para arrancar, desde Termux: `~/Arch-Magic/sway/escritorio.sh`.
 
 En Termux:X11, poné el toque en modo **pantalla táctil directa**: en modo touchpad la línea no recibe los deslizamientos.
+
+## Colores
+
+Arcano: violeta oscuro con dorado.
+
+| Rol | Color |
+|---|---|
+| Fondo | `#13101A` |
+| Acento | `#9B6BFF` |
+| Detalles | `#E8C15A` |
+| Texto | `#E4DFF0` |
+
+Los usan los mensajes de los scripts y la configuración de Sway. La terminal sigue con los colores de fábrica.

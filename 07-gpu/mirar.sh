@@ -106,8 +106,8 @@ while true; do
   case "$est" in
     compilando) linea_estado="${violeta}${giros[vuelta % 10]}${normal} compilando con $dato núcleos" ;;
     pausado)    linea_estado="${dorado}❄ pausa: el procesador llegó a ${dato}°C, se enfría…${normal}" ;;
-    bien)       linea_estado="${verde}${negrita}✦ ¡Listo! Terminó en $(reloj "$dato") ✦${normal}"; pasado=$dato ;;
-    falló)      linea_estado="${rojo}✗ se frenó con un error (código $dato). Claude lo está mirando.${normal}" ;;
+    bien)       linea_estado="${verde}${negrita}Terminó en $(reloj "$dato")${normal}"; pasado=$dato ;;
+    falló)      linea_estado="${rojo}✗ se frenó con un error (código $dato).${normal}" ;;
     *)          linea_estado="${gris}esperando que arranque…${normal}" ;;
   esac
 

@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/bash
 # ✦ Arch-Magic — demonio de entradas físicas
 #
-# 🚧 Bosquejo: escrito antes de que llegue el teléfono, sin probar. Los códigos
-# de las teclas son de mentira hasta que corramos `su -c getevent -l`.
+# Borrador: escrito antes de que llegue el teléfono, sin probar. Los códigos
+# de las teclas son provisorios hasta que corramos `su -c getevent -l`.
 #
 #   slider afuera           → muestra el teclado en pantalla
 #   slider adentro          → lo esconde

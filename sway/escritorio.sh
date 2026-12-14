@@ -1,7 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/bash
 # ✦ Arch-Magic — abre el escritorio: Termux:X11 + Sway adentro de Arch
 #
-# 🚧 Bosquejo: escrito antes de que llegue el teléfono, sin probar.
+# Borrador: escrito antes de que llegue el teléfono, sin probar.
 #
 # Uso (desde Termux):  ./escritorio.sh
 #

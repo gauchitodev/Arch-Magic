@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ✦ Arch-Magic — arranca Sway adentro de Arch, dibujando en Termux:X11.
 #
-# 🚧 Bosquejo: escrito antes de que llegue el teléfono, sin probar.
+# Borrador: escrito antes de que llegue el teléfono, sin probar.
 #
 # Antes: en Termux, `termux-x11 :0 &` y abrir la app Termux:X11.
 # Después, adentro de Arch:  /opt/arch-magic/sway/iniciar.sh

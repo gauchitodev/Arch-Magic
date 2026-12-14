@@ -1,393 +1,137 @@
-# ✦ Arch-Magic
+# Arch-Magic
 
-> Un teléfono gamer que quiere ser una ThinkPad.
+**English** · [Español](README.es.md)
 
-Android solo no alcanza para todo. Quería un Linux de verdad en el bolsillo, con los mismos programas que en la PC, y el **RedMagic 10 Pro** además tiene un slider, gatillos de hombro y un ventilador esperando que alguien les dé otro uso.
+**Arch Linux on a phone, working side by side with Android.**
 
-Arch-Magic es la bitácora de ese capricho: una guía y un conjunto de scripts para meter Arch Linux en el teléfono, con Claude Code, un asistente de voz que se activa con los gatillos, una línea de gestos como la de Motorola para moverse entre pantallas, Sway que pasa solo de modo móvil a escritorio y un launcher propio.
+Arch-Magic runs a full Arch Linux ARM system on a RedMagic 10 Pro and connects it to the rest of the device: the screen, voice, the GPU, the fan and Android apps. Everything runs on the phone, without unlocking the bootloader or writing to a single partition.
 
-Hecho por un operador de maquinaria agrícola que aprende a programar y que ya convirtió su laptop en una cosechadora ([sway-deere](https://github.com/gauchitodev/sway-deere)). Aquel es la cosechadora, este es la varita.
+![Arch Linux ARM on the RedMagic 10 Pro](capturas/fastfetch.jpg)
 
-![Arch Linux ARM en el RedMagic 10 Pro](capturas/fastfetch.jpg)
+The project started in October 2026 as an experiment to see how far Linux could go on a phone. Within two months it was in daily use for coding, compiling and controlling the device itself. The goal now is [full-screen Arch with a custom kernel](#roadmap).
 
-Arch Linux ARM corriendo en el RedMagic 10 Pro (10.0.9 EEA): chroot sobre el kernel de Android, con el root temporal de GhostLock y sin desbloquear el bootloader.
+[Installation (Spanish)](INSTALACION.md) · [Roadmap](#roadmap) · [Status](#status) · [Risks and limits](#risks-and-limits) · [Build log (Spanish)](BITACORA.md)
 
----
+## What it solves
 
-## 🤔 ¿Para qué?
+A flagship phone has CPU, memory and GPU to spare, and Android only lets you use part of it. Termux gets you a terminal, but it runs on Android's libc and can't execute programs built for regular Linux. With Arch alongside, the same device adds:
 
-Lo que se gana y lo que se pierde:
+- **A complete development environment.** The Arch Linux ARM repos, the AUR, Node, Python, compilers, git and ssh, just like on a PC.
+- **Android apps built on the phone.** Java 21, aapt2, d8 and apksigner, with no `sudo` and no Gradle. Apps are written, signed and installed without another computer.
+- **An agent that operates the device.** Claude Code runs natively in Arch, reads the Android screen as text and performs precise gestures. It opens no network ports: it listens on a socket that only accepts root, ADB and the Arch user.
+- **Voice control.** The physical slider opens the microphone. Closing it sends the request to Arch, and the answer is spoken aloud.
+- **GPU access from Linux.** Vulkan and OpenGL through Mesa's open-source drivers, also used to run neural networks.
+- **Hardware from the console.** Fan, temperatures and physical inputs.
 
-| Lo que se gana | Lo que se pierde |
+## Measured results
+
+All measured on the phone, a RedMagic 10 Pro with a Snapdragon 8 Elite.
+
+| Test | Result |
 |---|---|
-| Arch y Claude Code en el bolsillo | La garantía |
-| Enchufarlo a un monitor y tener el escritorio de siempre | Las apps de banco y pagos (con root) |
-| Usar el slider y los gatillos para algo más que juegos | Batería |
-| Aprender cómo funciona Android por dentro | Horas de vida, y quizás el teléfono |
+| Read the Android screen, all windows included | 2.7 ms |
+| Compile, sign and package an Android app | About 15 s |
+| Build the GPU driver (Mesa) from scratch | 4 min 50 s |
+| Graphics APIs available in Arch | Vulkan 1.4 and OpenGL 4.6 |
+| Full-screen Mandelbrot, GPU vs. one CPU core | 28 to 61 times faster |
+| Upscale a 3 MP photo 4x with Real-ESRGAN | 7 min 30 s |
+| Simple voice question, until the answer starts | About 7 s |
 
-### ¿Qué hace Arch que no pueda hacer Android?
+<p align="center"><img src="capturas/gpu-mandelbrot.png" width="260" alt="Mandelbrot set computed by the GPU from Arch"><br><sub>1216×2688 Mandelbrot computed by the GPU from Arch</sub></p>
 
-**Termux** ya resuelve mucho en la terminal. Lo que no puede es correr programas hechos para un Linux "normal" (con glibc), porque Android es otra base. Ahí Arch sí suma:
+Two published apps came out of this setup: [RM-VidCamPro](https://github.com/gauchitodev/RM-VidCamPro), a video camera that switches lenses without interrupting the recording, and [Velocidad Libre](https://github.com/gauchitodev/velocidad-libre), which speaks your speed aloud while you travel.
 
-- **Claude Code nativo en el teléfono.** El instalador oficial no soporta Android; adentro de Arch se instala igual que en la PC. Probado en este RM10 Pro.
-- **Cualquier programa compilado para Linux ARM:** binarios de GitHub, lo que hay en los repos de Arch Linux ARM y el AUR, sin parches ni adaptaciones.
-- **Apps de escritorio de verdad en un monitor:** Firefox, LibreOffice y GIMP de escritorio, no sus versiones para celular, con teclado y mouse.
-- **El mismo entorno que la PC:** los mismos comandos, scripts y configuraciones que en la laptop.
-- **Un asistente que ve y toca el teléfono.** Desde Arch, Claude Code saca capturas y manda toques por ADB local (por un socket privado que las otras apps no pueden usar), así que puede revisar y ajustar el mismo teléfono en el que corre.
-- **Programar y desplegar proyectos de verdad.** Node, git, gh y ssh como en la PC: una versión entera de un proyecto propio (un bot de WhatsApp en Node), del código al servidor, salió desde el teléfono.
-- **La GPU desde Linux.** Vulkan 1.4 y OpenGL 4.6 con drivers libres (Turnip y Zink) compilados en el mismo teléfono: [`07-gpu/`](07-gpu/).
+## How it works
 
-¿Y por qué Arch y no Debian, que haría lo mismo? Por los loles. I use Arch btw.
+```
+┌───────────── Android ─────────────┐      ┌──────────── Arch Linux ARM ───────────┐
+│ Calls, camera, maps, apps         │      │ pacman, compilers, git, ssh           │
+│ Accessibility service (Manos)     │◄────►│ Claude Code                           │
+│ Microphone and speaker (Asistente)│ sock │ Slider and voice daemon               │
+│ Local ADB, closed to the network  │      │ Mesa: Turnip (Vulkan), Zink (OpenGL)  │
+└─────────────────┬─────────────────┘      └───────────────────┬───────────────────┘
+                  └──────── Android kernel 6.6 (GKI) ──────────┘
+```
 
-### Android no desaparece
+Arch lives in a chroot on top of the Android kernel, using temporary root from [GhostLock](02-root/#camino-1--ghostlock-root-temporal-sin-desbloquear). The bootloader stays locked, verified boot stays on and the fingerprint reader works. Android keeps its apps and data.
 
-Esto **no** es "una consola de comandos para todo". WhatsApp, la cámara, los mapas y los juegos siguen en Android, como siempre. Arch está al lado, para cuando querés trabajar, programar o jugar a ser hacker.
+The code for Manos and the voice assistant is not in this repository yet.
 
-**Android para la vida, Arch para la magia.**
+## Roadmap
 
----
+The next stage is Arch taking over the whole screen, with its own systemd, on a kernel built for this device. **This has not been done yet.** The plan:
 
-## 🚧 Estado
-
-**Diario de obra, con el teléfono en la mano.** Cada sección se va completando con lo que realmente funciona, y también con lo que no. Los fracasos quedan documentados: si algo me rompió el teléfono, que no te lo rompa a vos.
-
-**Día 1 (15/10).** Llegó el RM10 Pro NX789J, RedMagicOS 10.0.9 EEA. Actualizaciones frenadas, root temporal con GhostLock, respaldo de particiones, primera ronda de debloat y, a la noche, **Arch en chroot con Claude Code adentro**. Se entra escribiendo `arch` en Termux.
-
-**Día 2 (16/10).** Claude Code dejó de estar encerrado en la terminal:
-
-| | Estado |
+| Step | What it involves |
 |---|---|
-| ADB contra el propio teléfono, sin root ([`adb-local.sh`](04-input/adb-local.sh)) | ✅ Claude ve la pantalla (capturas), toca, desliza y cambia de sesión en Termux |
-| Ventilador desde la consola ([`ventilador.sh`](04-input/ventilador.sh)) | ✅ Prender, apagar, modo fuerte y un `auto` que lo prende al pasar 40 °C de piel |
-| Carpeta compartida Android ↔ Arch (`/sdcard/Arch-Magic` ↔ `/mnt/android`) | ✅ Lee y escribe en las dos direcciones |
-| Slider → teclado | ⏸️ El slider se lee bien, pero RedMagic lo usa para abrir el Game Space y te saca de la app. Sin opción para apagarlo: queda para cuando haya root |
-| Gatillos | ⏸️ No mandan nada fuera del modo juego |
+| 1. Unlock | A full backup stored off the phone, then the bootloader |
+| 2. New base | Evolution X, with calls, data, camera and fingerprint verified |
+| 3. Custom kernel | Build the published kernel unmodified, boot it, and only then change it |
+| 4. Full-screen Arch | A GPU-accelerated desktop and systemd; Android stays one reboot away |
+| 5. Android apps inside Arch | [Waydroid](https://waydro.id), which runs Android in a container |
 
-Tropiezos del día, por si te pasan: la **Barra lateral Z-Smart** de ZTE se abre con el mismo deslizamiento que el panel de sesiones de Termux (apagarla: buscar "Z-Smart" en Ajustes), y **Gboard** a veces deja de mandar el Enter en Termux (en prueba: `enforce-char-based-input = true` en `~/.termux/termux.properties`).
+The path opened in November 2026 with [devnotcc](https://github.com/devnotcc)'s work for this same model: [Evolution X](https://github.com/devnotcc/nx789j-evox), the [kernel source](https://github.com/devnotcc/android_kernel_nubia_nx789j) and a [Debian with KDE](https://github.com/devnotcc/nx789j-linux) that runs full screen on the Android kernel.
 
-**Día 6 (20/10).** Primera compilación de verdad, y fue un driver de GPU: Mesa compilado adentro de Arch, en el teléfono, en menos de 4 minutos cada vez ([`07-gpu/`](07-gpu/)).
+Open questions:
 
-| | Estado |
+- **Firmware.** That ROM requires RedMagicOS 11.0.4 and this device is on 10.0.9. As far as I could find, there is no documented unlock from that version.
+- **Compatibility.** In Waydroid, banking apps, copy-protected video and heavy games are the most doubtful cases.
+- **Closed components.** The modem, the camera and several drivers depend on parts made for Android, so some of Android will remain underneath.
+
+## Status
+
+As of December 14, 2026.
+
+| Component | Status |
 |---|---|
-| Vulkan con Turnip, por el driver de Android (kgsl) | ✅ Adreno 830, Vulkan 1.4. Un Mandelbrot de pantalla entera en 20 a 25 ms, entre 28 y 61 veces más rápido que un núcleo |
-| Ventanas de Arch en Termux:X11 | ✅ `vkcube` girando |
-| OpenGL con Zink | ✅ OpenGL 4.6 y ES 3.2, `glxgears` a ~405 FPS |
-| Sway con la GPU | ❌ wlroots necesita un dispositivo DRM de la GPU: sigue dibujando por CPU |
+| Arch in a chroot and Claude Code ([`03-chroot/`](03-chroot/)) | Daily use |
+| Temporary root, modem backup and debloat ([`02-root/`](02-root/), [`01-debloat/`](01-debloat/)) | Daily use |
+| Local ADB closed to the network, fan and slider ([`04-input/`](04-input/)) | Daily use |
+| Screen reading and control (Manos) | Daily use |
+| Voice assistant ([`05-voice/`](05-voice/)) | Daily use |
+| Building Android apps from Arch | Working |
+| Vulkan, OpenGL and Real-ESRGAN on the GPU ([`07-gpu/`](07-gpu/)) | Working |
+| Graphical programs through Termux:X11 | Working |
+| Sway with mobile and desktop modes ([`sway/`](sway/)) | Written and tested on a PC; not yet on the phone |
+| Arch without root, using proot | Written; untested on this device |
+| `sudo` with fingerprint | Tested on a PC; on hold |
+| Shoulder triggers | On hold: they send no events outside game mode |
+| Full-screen Arch and custom kernel | Next stage |
 
-Tropiezos del día: compilando, los **dos núcleos de 4,3 GHz llegan a 104 °C en segundos** (ahora se dejan afuera); y **la app del ventilador se trabó**: el botón decía prendido y giraba a 0 RPM. Con root se prende directo con `su -c 'echo 1 > /sys/kernel/fan/fan_enable'` (`0` lo apaga). Termux no puede leer `/sys` fuera del `su -c`: el resultado se mira desde Arch. De paso quedó anotado [qué no trae el kernel de Android](03-chroot/#lo-que-el-kernel-de-android-no-trae).
+## Risks and limits
 
----
+- **The firmware stays frozen.** GhostLock uses a kernel flaw (CVE-2026-43499). As long as the device is vulnerable to it, a malicious app could use it too: install few apps, from sources you trust.
+- **Root lasts until reboot.** Mounts and services have to be set up again afterwards; here a shortcut does it.
+- **ADB becomes root.** The port must be closed to the network with the [lock script](04-input/#el-candado-del-5555).
+- **Heat.** While compiling, the two fast cores reach 104 °C within seconds. The build scripts leave them out and pause at 70 °C.
+- **Unlocking is a different level of risk.** It wipes the phone, voids the warranty and can leave it unusable or without an IMEI.
 
-## 📱 Equipo
+Before starting, read the [full precautions (Spanish)](INSTALACION.md#antes-de-empezar).
+
+## Device
 
 | | |
 |---|---|
-| Modelo | RedMagic 10 Pro (NX789J Global / NX789S China) |
-| SoC | Qualcomm Snapdragon 8 Elite (SM8750) |
-| Extras útiles | Ventilador interno, gatillos de hombro, slider físico, batería 7050 mAh |
-| Firmware | RedMagicOS 10.0.9 EEA (Android 15, parche de diciembre de 2024, kernel 6.6.30). **No actualizar** |
+| Model | RedMagic 10 Pro (NX789J Global / NX789S China) |
+| SoC | Qualcomm Snapdragon 8 Elite (SM8750), Adreno 830 GPU |
+| Display | 7", 1216×2688 |
+| Extras | Internal fan, physical slider, shoulder triggers, 7050 mAh battery |
+| Firmware | RedMagicOS 10.0.9 EEA (Android 15, kernel 6.6.30) |
+
+## Credits and references
+
+- [GhostLock](https://github.com/YuKongA/ghostlock-app) and [KernelSU](https://kernelsu.org): temporary root
+- **SYXZ**, author of ZTE Family Toolbox, and **AdaUnlocked**, for the [unlock guide on XDA](https://xdaforums.com/t/red-magic-11-pro-guide-bootloader-unlock-free-also-support-rm10-pad3pro-z70u-z80u-unlock-zte-family-toolbox.4780930/)
+- [RedMagic 10 Pro thread on XDA](https://xdaforums.com/t/redmagic-10-pro.4711211/) and the [RedMagic wiki](https://mkonic.github.io/redmagic-wiki/rm10pro/overview)
+- [devnotcc](https://github.com/devnotcc): Evolution X, kernel and Debian for the NX789J
+- [Termux](https://termux.dev) and [Termux:X11](https://github.com/termux/termux-x11)
+- [Mesa](https://mesa3d.org): Turnip and Zink
+- [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan) and [ncnn](https://github.com/Tencent/ncnn)
+- [Unexpected Keyboard](https://github.com/Julow/Unexpected-Keyboard), [FUTO Voice Input](https://voiceinput.futo.org) and [Lawnchair](https://lawnchair.app)
+
+## License
+
+[MIT](LICENSE). The photographs have their own terms: see [NOTICE](NOTICE).
 
 ---
 
-## ⚠️ Advertencias — leer antes de tocar nada
-
-- **Desbloquear el bootloader borra todo el teléfono** y anula la garantía.
-- **Ningún seguro te salva.** Los seguros de equipos suelen excluir los daños por "configuración del sistema o programación": un brick por flasheo corre por tu cuenta.
-- **Respaldá el módem antes de flashear.** Las particiones con el IMEI son únicas de tu teléfono; si un flasheo por EDL las pisa, quedás sin señal para siempre. Ver [`02-root/`](02-root/#paso-0--respaldo-del-módem-obligatorio).
-- En el 10 Pro, ZTE **deshabilitó** `fastboot flashing unlock`. El único método conocido usa **modo EDL (9008)** con ZTE Family Toolbox. EDL mal usado = ladrillo.
-- **Nunca** flashees un `vbmeta` para deshabilitar AVB desde fastboot: deja el equipo en bootloop y solo se recupera por EDL.
-- Con root, las apps de banco y pagos pueden dejar de funcionar.
-- Con root, `arch.sh` remonta `/data` con `dev,suid` (si no, `sudo` no anda en Arch). Vale para todo Android hasta reiniciar: es lo que hacen todas las guías de chroot, pero conviene saberlo.
-- El kernel y los drivers siguen siendo los de Android: `pacman -Syu` actualiza el userland de Arch, **no** el piso del sistema.
-- **No actualices el firmware.** Las versiones nuevas cierran las fallas que usa el unlock. Desactivá el actualizador (`com.zte.zdm`) por `adb`, sin entrar a la pantalla de actualizaciones: ver [`02-root/`](02-root/#paso-0--frenar-las-actualizaciones-hoy).
-- **Desbloquear apaga el lector de huellas** en el RM10: Android deja de verlo y no hay arreglo publicado. Con [GhostLock](02-root/#camino-1--ghostlock-root-temporal-sin-desbloquear) (root temporal, sin desbloquear) la huella sigue andando.
-
-Si no estás dispuesto a perder el teléfono, quedate en las etapas marcadas **sin root**.
-
----
-
-## 🌱 Primer día: sin root
-
-El unlock borra todo el teléfono y conviene esperar a confirmar en XDA que tu firmware se puede desbloquear sin riesgo. Mientras tanto, casi todo anda **sin root**:
-
-| Qué | Sin root | Con root |
-|---|:---:|:---:|
-| Arch + pacman + Claude Code | ✅ proot (más lento) | ✅ chroot (casi nativo) |
-| Sway y la línea de gestos | ✅ | ✅ |
-| Asistente de voz | ✅ botón en la notificación | ✅ los dos gatillos |
-| Teclado en pantalla | ✅ tocando la línea | ✅ con el slider |
-| Cambiar de pantalla de trabajo | ✅ deslizando la línea | ✅ también con los gatillos |
-| `sudo` con huella | — (en proot root es de mentira) | ✅ con GhostLock · ❌ con unlock (Android pierde el lector) |
-
-```bash
-git clone https://github.com/gauchitodev/Arch-Magic ~/Arch-Magic
-cd ~/Arch-Magic
-03-chroot/sin-root.sh instalar && 03-chroot/sin-root.sh configurar
-03-chroot/en-arch.sh          # consola en Arch
-sway/escritorio.sh            # escritorio con Sway
-05-voice/asistente.sh boton   # botón del asistente en las notificaciones
-```
-
-Los scripts no necesitan saber si hay root: [`en-arch.sh`](03-chroot/en-arch.sh) entra por chroot si puede y por proot si no. Cuando llegue el root, se instala el chroot y todo sigue funcionando igual, solo que más rápido.
-
-**Todo lo que configures en esta etapa va al repo**, como script o archivo de config. Así, después del unlock, volver a dejar todo como estaba es correr un par de comandos.
-
----
-
-## 🗺️ Hoja de ruta
-
-Las etapas 1 a 3 son la base: meter Arch en el teléfono. Las **4 a 6 son la magia**: el slider, la voz y el launcher son los que hacen que esto se use con el dedo y no solo con un teclado. La 7 le da la GPU a Arch.
-
-| Etapa | Carpeta | Root | Qué hace |
-|---|---|:---:|---|
-| 0 | — | ❌ | Unboxing: anotar firmware, no actualizar, no cargar datos |
-| 1 | `01-debloat/` | ❌ | Sacar basura de fábrica por ADB |
-| 2 | `02-root/` | — | Frenar actualizaciones, root temporal (GhostLock), respaldo y unlock |
-| 3 | `03-chroot/` | ✅ | Arch Linux en chroot (o proot sin root) + Claude Code |
-| 4 | `04-input/` | ½ | Ventilador y ADB local (sin root); slider → teclado, gatillos → pantallas y voz, teclado BT (con root) |
-| 5 | `05-voice/` | ❌ | Asistente de voz: Whisper + Claude + TTS |
-| 6 | `06-launcher/` | ❌ | Launcher propio que reemplaza al de RedMagic |
-| 7 | `07-gpu/` | ❌ | La GPU desde Arch: Turnip (Vulkan) y Zink (OpenGL), compilados en el teléfono |
-| — | `termux/` | ❌ | Configuración de Termux, tmux y paleta |
-| — | `sway/` | ❌ | Sway anidado con modo móvil / escritorio |
-
----
-
-### Etapa 0 — Unboxing
-
-1. Ajustes → Acerca del teléfono → anotar **versión de firmware**.
-2. Anotar el **IMEI** (`*#06#`) y sacarle foto a la etiqueta de la caja.
-3. **Desactivar el actualizador** sin entrar a la pantalla de actualizaciones: ver [`02-root/`](02-root/#paso-0--frenar-las-actualizaciones-hoy).
-4. No configurar cuentas ni cargar datos (el unlock va a borrar todo).
-
-### Etapa 1 — Debloat
-
-Sacar las apps de fábrica que sobran, de forma reversible (`pm uninstall --user 0`). Con root:
-
-```bash
-01-debloat/debloat.sh listar      # qué trae de fábrica
-01-debloat/debloat.sh sacar       # saca lo de sacar.txt, pidiendo confirmación
-01-debloat/debloat.sh restaurar   # vuelve todo atrás
-```
-
-> ⚠️ No sacar lo que maneja el ventilador, el rendimiento, los gatillos o el slider. Detalles y la versión sin root en [`01-debloat/`](01-debloat/).
-
-### Etapa 2 — Bootloader y root
-
-Hay dos formas de tener root, y todo está en [`02-root/`](02-root/):
-
-- **GhostLock** — root **temporal** sin desbloquear ni flashear nada. Se mantienen la garantía, el banco y la huella; se repite después de cada reinicio. Depende de que el kernel exacto esté soportado.
-- **Unlock** — root permanente con **ZTE Family Toolbox 1.2.8-beta2** (Windows, modo EDL). Borra todo y apaga el lector de huellas.
-
-Con cualquiera de los dos, antes de flashear nada: **`respaldo-efs.sh`** (módem e IMEI, y el arranque de fábrica), o la Opción 4 del toolbox, que tiene que pesar unos 22 GB.
-
-### Etapa 3 — Arch Linux
-
-**Sin root (proot)** — funciona desde el día uno:
-
-```bash
-./sin-root.sh instalar && ./sin-root.sh configurar && ./en-arch.sh
-```
-
-**Con root (chroot)** — casi nativo, acceso real al hardware. Script en [`03-chroot/`](03-chroot/):
-
-```bash
-./arch.sh instalar && ./arch.sh configurar && ./arch.sh entrar gauchito
-```
-
-`sudo` con **huella digital**: el sensor lo maneja Android, así que un puente en Termux muestra el cartel de huella cuando Arch pide permiso. Si falla, pide la contraseña de siempre. Detalles en [`03-chroot/`](03-chroot/#huella-digital-para-sudo).
-
-**Claude Code** (dentro de Arch; requiere plan Pro/Max o cuenta de Console):
-
-```bash
-pacman -S curl git
-curl -fsSL https://claude.ai/install.sh | bash
-echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
-source ~/.bashrc
-claude --version
-```
-
-> Regla: Claude Code trabaja **dentro** de Arch (chroot o proot) y pide permiso antes de cada comando. No darle acceso a las particiones de Android.
-
-### Etapa 4 — Entradas físicas
-
-Descubrir qué evento manda cada botón. Con root, `su -c getevent -l`; **sin root alcanza con ADB** (el usuario `shell` está en el grupo `input`):
-
-```bash
-04-input/adb-local.sh conectar
-adb shell getevent -lt
-```
-
-Lo que se vio en el NX789J:
-
-| Entrada | Dispositivo | Evento |
-|---|---|---|
-| Slider | `gpio-keys_nubia` | `EV_SW SW_PEN_INSERTED` (1 afuera, 0 adentro) |
-| Gatillos | `nubia_tgk_aw_sar0_ch0` / `sar1` | Nada fuera del modo juego: son capacitivos |
-
-> ⚠️ Al sacar el slider, RedMagic cambia el launcher por el del Game Space y te manda al inicio. No hay opción en Ajustes ni en el Game Space para evitarlo (la de "estado después de desactivar la tecla competitiva" solo decide qué pasa al meterlo). Con root se puede cortar de raíz; sin root, lo único es volver a la app después, y queda un parpadeo feo.
-
-**Ventilador** ([`04-input/ventilador.sh`](04-input/ventilador.sh), por ADB): el botón de los ajustes rápidos no habla con el kernel, cambia ajustes de Android que la app del ventilador pasa a `/sys/kernel/fan`. `fan_state_of_manual` (2 prende, -2 apaga) y `fan_state_of_mode` (1 normal ~8.400 RPM, 0 fuerte ~16.400 RPM). Con `ventilador.sh arrancar` en el `.bashrc` de Termux queda un `auto` de fondo que lo prende solo con calor.
-
-Demonio pensado para cuando haya root, en [`04-input/entradas.sh`](04-input/entradas.sh):
-
-| Entrada | Acción |
-|---|---|
-| Slider afuera / adentro | Muestra / esconde el teclado en pantalla |
-| Gatillo izquierdo / derecho | Pantalla de trabajo anterior / siguiente |
-| Los dos gatillos juntos | Asistente de voz |
-
-**Modo escritorio automático** al conectar un teclado Bluetooth:
-
-```bash
-#!/data/data/com.termux/files/usr/bin/bash
-TECLADO="Keyboard"   # parte del nombre del teclado BT
-
-while true; do
-  if su -c cat /proc/bus/input/devices | grep -qi "$TECLADO"; then
-    if ! pgrep -f termux-x11 >/dev/null; then
-      ~/Arch-Magic/sway/escritorio.sh &
-    fi
-  else
-    pkill -f termux-x11
-  fi
-  sleep 3
-done
-```
-
-Arranque automático con **Termux:Boot**. Alternativa sin root: MacroDroid/Tasker + Termux:Tasker.
-
-### Etapa 5 — Asistente de voz
-
-Flujo:
-
-```
-gatillos → termux-microphone-record → whisper.cpp → Claude → termux-tts-speak
-```
-
-Requiere la app **Termux:API** (F-Droid) y `pkg install termux-api`. Script en [`05-voice/`](05-voice/).
-
-### Etapa 6 — Launcher propio
-
-Cualquier app que declare la categoría `HOME` puede ser launcher:
-
-```xml
-<activity android:name=".MainActivity"
-          android:launchMode="singleTask"
-          android:exported="true">
-  <intent-filter>
-    <action android:name="android.intent.action.MAIN"/>
-    <category android:name="android.intent.category.HOME"/>
-    <category android:name="android.intent.category.DEFAULT"/>
-  </intent-filter>
-</activity>
-```
-
-Plan: empezar con un **trampolín** que abre Termux directo en Arch, después una **pantalla de cabina** con hora, batería y accesos. El launcher de RedMagic queda instalado como respaldo: no desactivarlo hasta que el propio sea estable.
-
-### Etapa 7 — GPU
-
-Android tiene su driver de la GPU, pero está hecho para la libc de Android y Arch no lo puede cargar. [Turnip](https://docs.mesa3d.org/drivers/freedreno.html), el driver libre de Mesa para Adreno, le habla a la GPU por el mismo driver del kernel que usa Android (kgsl), y [Zink](https://docs.mesa3d.org/drivers/zink.html) pone OpenGL arriba de Vulkan. El de los repos de Arch viene compilado solo para Linux de escritorio y acá no encuentra la GPU, así que se compila en el teléfono, sin `sudo`. Script en [`07-gpu/`](07-gpu/):
-
-```bash
-07-gpu/turnip.sh todo           # baja, compila y prueba
-07-gpu/con-turnip.sh glxgears   # cualquier programa con la GPU
-```
-
----
-
-## 🪟 Sway: móvil y escritorio
-
-Sway corre anidado dentro de Termux:X11 (render por CPU):
-
-```bash
-WLR_BACKENDS=x11 WLR_RENDERER=pixman DISPLAY=:0 sway
-```
-
-Con [Turnip](07-gpu/) Sway igual dibuja por CPU: wlroots necesita un dispositivo DRM de la GPU, y en Android la GPU está detrás de kgsl. Los programas que corren adentro de Sway sí pueden usar la GPU.
-
-La orientación se adapta sola a la pantalla:
-
-```
-default_orientation auto
-```
-
-- **Teléfono vertical** → las ventanas se apilan una arriba de otra.
-- **Monitor** → una al lado de la otra, como en la PC.
-
-Para configs separadas por modo:
-
-```
-# ~/.config/sway/config
-include ~/.config/sway/comun.conf
-include ~/.config/sway/modo-actual.conf
-```
-
-```bash
-ln -sf ~/.config/sway/escritorio.conf ~/.config/sway/modo-actual.conf
-swaymsg reload
-```
-
-Abajo de todo va una **línea de gestos como la de Motorola**: deslizás a los costados para cambiar de pantalla de trabajo y para arriba para el menú de apps. Detalles en [`sway/`](sway/).
-
-En Termux:X11 hay que poner el toque en modo **pantalla táctil directa** (no touchpad), si no la línea no recibe los deslizamientos. Y si Sway va lento (dibuja por CPU), bajarle la resolución desde las preferencias de Termux:X11.
-
-Respaldo si Sway anidado no rinde: i3 sobre Termux:X11.
-
----
-
-## ⌨️ Termux
-
-Fila de teclas extra (`~/.termux/termux.properties`):
-
-```properties
-extra-keys = [['ESC','CTRL','ALT','TAB','|','-','UP','ENTER'], \
-              ['SUPER','HOME','END','PGUP','LEFT','DOWN','RIGHT','PGDN']]
-```
-
-Teclado recomendado: **Unexpected Keyboard** (F-Droid).
-
----
-
-## 🎨 Estética: Arcano
-
-Violeta oscuro con dorado, onda grimorio. Distinta a propósito de sway-deere.
-
-| Rol | Color |
-|---|---|
-| Fondo | `#13101A` |
-| Acento | `#9B6BFF` |
-| Detalles | `#E8C15A` |
-| Texto | `#E4DFF0` |
-
-Prompt con `✦`. Paleta sujeta a cambios.
-
----
-
-## 🎮 Bonus: Minecraft Java
-
-No necesita Arch: corre en Android con **Amethyst Launcher** (sucesor de PojavLauncher), desde el repo oficial `AngelAuraMC/Amethyst-Android`. Requiere cuenta legítima. Fabric + Sodium recomendados.
-
-Android para jugar, Arch para trabajar.
-
----
-
-## 🙏 Créditos y referencias
-
-- **SYXZ** — autor de ZTE Family Toolbox
-- **AdaUnlocked** — [guía de unlock en XDA](https://xdaforums.com/t/red-magic-11-pro-guide-bootloader-unlock-free-also-support-rm10-pad3pro-z70u-z80u-unlock-zte-family-toolbox.4780930/)
-- [Hilo RedMagic 10 Pro en XDA](https://xdaforums.com/t/redmagic-10-pro.4711211/)
-- [RedMagic wiki — RM10 Pro](https://mkonic.github.io/redmagic-wiki/rm10pro/overview)
-- [Termux](https://termux.dev), [Termux:X11](https://github.com/termux/termux-x11), [Amethyst](https://github.com/AngelAuraMC/Amethyst-Android)
-- [Mesa](https://mesa3d.org): Turnip y Zink
-- [sway-deere](https://github.com/gauchitodev/sway-deere)
-
----
-
-## 📄 Licencia
-
-[MIT](LICENSE), igual que sway-deere.
-
----
-
-<sub>Hecho en Trinidad, Flores 🇺🇾 por [gauchitodev](https://github.com/gauchitodev). I use Arch btw.</sub>
+Developed in Flores, Uruguay, by [gauchitodev](https://github.com/gauchitodev), agricultural machinery operator and author of [sway-deere](https://github.com/gauchitodev/sway-deere).

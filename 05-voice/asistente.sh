@@ -1,7 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/bash
 # ✦ Arch-Magic — asistente de voz
 #
-# 🚧 Bosquejo: escrito antes de que llegue el teléfono, sin probar.
+# Borrador: escrito antes de que llegue el teléfono, sin probar.
 #
 # Uso:  ./asistente.sh             la primera vez empieza a escuchar,
 #                                  la segunda corta, transcribe y responde

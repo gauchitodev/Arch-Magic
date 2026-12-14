@@ -2,7 +2,7 @@
 
 Sacar las apps de RedMagic, ZTE y compañía que no se usan, **sin romper nada**: `pm uninstall --user 0` solo saca la app para tu usuario (no toca la partición del sistema) y se vuelve a poner cuando quieras.
 
-> ✅ Probado (15/10/2026): la primera ronda de [`sacar.txt`](sacar.txt) (11 apps) se aplicó en la 10.0.9 EEA con el root de GhostLock. Después de reiniciar, todo anda normal.
+> Probado (15/10/2026): la primera ronda de [`sacar.txt`](sacar.txt) (11 apps) se aplicó en la 10.0.9 EEA con el root de GhostLock. Después de reiniciar, todo anda normal.
 
 Necesita root ([GhostLock](../02-root/#camino-1--ghostlock-root-temporal-sin-desbloquear) sirve) o `adb` desde una PC.
 
@@ -28,8 +28,8 @@ Lo sacado queda anotado en `/sdcard/Arch-Magic/debloat-sacados.txt` (afuera del 
 ## Reglas
 
 - **Nunca** se tocan, aunque estén en la lista: System UI, Ajustes, Teléfono, el instalador y los permisos, Termux y KernelSU.
-- **No sacar** lo que maneja el **ventilador**, el **rendimiento**, los **gatillos** o el **slider** (Game Space y compañía): son la magia del proyecto. Ante la duda, se deja.
-- **No sacar el launcher de RedMagic** hasta que el propio ([`06-launcher/`](../06-launcher/)) ande.
+- **No sacar** lo que maneja el **ventilador**, el **rendimiento**, los **gatillos** o el **slider** (Game Space y compañía). Ante la duda, se deja. El launcher del Game Space tampoco se saca: se deshabilita, para que el slider quede libre (ver [`04-input/`](../04-input/#el-slider)).
+- **No sacar el launcher de RedMagic**: queda instalado como respaldo.
 - De a pocas: sacar, reiniciar, usar el teléfono un día. Si algo falla, `restaurar`.
 - El actualizador (`com.zte.zdm`) ya está desactivado aparte: ver [`02-root/`](../02-root/#paso-0--frenar-las-actualizaciones-hoy).
 

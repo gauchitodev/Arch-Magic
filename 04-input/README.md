@@ -1,26 +1,77 @@
-# 04-input — Entradas físicas
+# 04-input — ADB, ventilador y slider
 
-El slider, los gatillos de hombro y el ventilador, puestos a laburar.
+El ADB local con el que Arch alcanza al resto del teléfono, y las piezas físicas del RedMagic: el ventilador, el slider y los gatillos de hombro.
 
-## Lo que ya anda (sin root, por ADB)
+## Lo que anda
 
 | Script | Qué hace |
 |---|---|
-| [`adb-local.sh`](adb-local.sh) | ADB contra el propio teléfono en `127.0.0.1:5555`. Se empareja una vez con Wi-Fi y después anda sin red hasta reiniciar. El usuario `shell` puede sacar capturas, tocar la pantalla y leer botones (`getevent`), pero no tocar particiones ni datos de otras apps |
+| [`adb-local.sh`](adb-local.sh) | ADB contra el propio teléfono en `127.0.0.1:5555`. Se empareja una vez con Wi-Fi y después anda sin red hasta reiniciar. El usuario `shell` saca capturas, toca la pantalla y lee los botones (`getevent`) |
+| [`candado-5555.sh`](candado-5555.sh) | Cierra ese puerto a la red y, adentro del teléfono, lo deja solo para Arch y Termux. Necesita root |
 | [`ventilador.sh`](ventilador.sh) | `estado`, `prender`, `fuerte`, `apagar`, y `auto` (prende a 40 °C de piel, apaga a 37 °C; si lo prendiste vos, no lo toca). `arrancar` lo deja de fondo, para el `.bashrc` de Termux |
 
 Termux y Arch comparten la red: el mismo `adb-local.sh conectar` anda de los dos lados (cada uno con su llave; la primera vez Android pregunta).
+
+El servidor de ADB atiende por un socket de archivo adentro de `~/.android`, no por el puerto 5037. Ese puerto no pide llave, y cualquier app del teléfono que se conectara ahí manejaría el teléfono entero.
+
+## El candado del 5555
+
+`adb-local.sh abrir` deja a `adbd` escuchando en el 5555 en **todas** las redes: Wi-Fi, hotspot y datos móviles, que pueden traer una IPv6 pública. ADB pide llave, pero con la KernelSU de GhostLock el usuario `shell` pasa a root con `su` aunque en la app el interruptor de Shell esté apagado. Un «Permitir» de más en el cartel de depuración entrega el teléfono entero.
+
+El candado son reglas de `iptables` e `ip6tables`: descartan lo que llega al 5555 desde afuera y, por adentro, dejan pasar solo al usuario de Arch (7000) y al de Termux.
+
+```bash
+C=~/Arch-Magic/04-input/candado-5555.sh
+/system/bin/su -c "sh $C"         # poner
+/system/bin/su -c "sh $C sacar"   # sacar
+```
+
+Va **antes** de abrir el puerto, y se pierde al reiniciar, igual que el root. El `10483` del script es el UID de Termux en este teléfono: `id -u` en Termux te dice el tuyo.
 
 ## Lo que encontramos en el NX789J
 
 | Entrada | Dispositivo | Evento | Estado |
 |---|---|---|---|
-| Slider | `gpio-keys_nubia` | `EV_SW SW_PEN_INSERTED` (1 afuera, 0 adentro) | ⏸️ RedMagic lo usa para el Game Space |
-| Gatillos | `nubia_tgk_aw_sar0_ch0` / `sar1` | Nada fuera del modo juego | ⏸️ Hay que ver cómo activarlos |
+| Slider | `gpio-keys_nubia` | `EV_SW SW_PEN_INSERTED` (1 afuera, 0 adentro) | Lo usa el [asistente de voz](../05-voice/) |
+| Gatillos | `nubia_tgk_aw_sar0_ch0` / `sar1` | Nada fuera del modo juego | ⏸️ Sin resolver |
 
-**El slider y el Game Space.** Al sacarlo, el sistema pone `default_home=cn.nubia.gamelauncher`, te manda al inicio, silencia las notificaciones y sube a 90 Hz; al meterlo, lo deshace. No hay opción para apagarlo en Ajustes ni en el Game Space Center. Termux deja alternar su teclado con **Ctrl+Alt+K** (mandado por ADB con `input keycombination`; `dumpsys input_method | grep mInputShown` dice si está visible), así que la parte del teclado está resuelta: falta que el Game Space no se meta. Queda para cuando haya root.
+Para verlo en cualquier teléfono, sin root: `adb shell getevent -lt`, y mover el slider o apretar los gatillos. Cada entrada imprime una línea como esta, y el tercer campo es el código:
 
-**El ventilador.** El botón de los ajustes rápidos no habla con el kernel: cambia ajustes de Android, y la app `cn.nubia.fan` los pasa a `/sys/kernel/fan` (que se puede leer sin root: `fan_enable`, `fan_speed_level`, `fan_speed_count` = RPM).
+```
+/dev/input/event4: EV_SW        SW_PEN_INSERTED      00000001
+```
+
+### El slider
+
+De fábrica, RedMagic usa el slider para abrir el Game Space. Al sacarlo pone `default_home=cn.nubia.gamelauncher`, te manda al inicio, silencia las notificaciones y sube a 90 Hz; al meterlo, lo deshace. No hay opción para apagarlo en Ajustes ni en el Game Space.
+
+Se apaga con dos comandos por ADB, sin root:
+
+```bash
+adb shell pm disable-user --user 0 cn.nubia.gamelauncher
+adb shell settings put system fourth_physical_key_function_value 99
+```
+
+El primero deshabilita el launcher del Game Space. El segundo cambia el ajuste que decide qué función tiene el slider: sin valor vale 2, que es abrir el Game Space, y el 99 no corresponde a ninguna función, así que el sistema no hace nada. El nombre del ajuste salió de leer `services.jar` (`PhoneWindowManager` y `GameAssistController`). Con solo el primer comando, el slider igual te mandaba al inicio.
+
+Para volver atrás:
+
+```bash
+adb shell pm enable cn.nubia.gamelauncher
+adb shell settings delete system fourth_physical_key_function_value
+```
+
+Con el slider libre, lo lee el vigía del [asistente de voz](../05-voice/).
+
+Aparte: Termux alterna su teclado con **Ctrl+Alt+K**, que se puede mandar por ADB con `input keycombination`. `dumpsys input_method | grep mInputShown` dice si está visible.
+
+### Los gatillos
+
+Son capacitivos y fuera del modo juego no mandan ningún evento. Sin resolver.
+
+### El ventilador
+
+El botón de los ajustes rápidos no habla con el kernel: cambia ajustes de Android, y la app `cn.nubia.fan` los pasa a `/sys/kernel/fan` (`fan_enable`, `fan_speed_level`, `fan_speed_count` = RPM). Desde Arch y desde ADB esos archivos se leen sin root; Termux y las apps comunes no pueden.
 
 | Ajuste (`settings put system …`) | Valor | Efecto |
 |---|---|---|
@@ -29,9 +80,14 @@ Termux y Arch comparten la red: el mismo `adb-local.sh conectar` anda de los dos
 
 `global game_fan_off_on` es solo un reflejo del estado: cambiarlo no hace nada.
 
-## Con root: `entradas.sh`
+Dos cosas que pasaron:
 
-> 🚧 Bosquejo: escrito antes de que llegue el teléfono. La lógica de los gatillos está probada con eventos falsos en una PC; el código del slider ya se conoce (`SLIDER=SW_PEN_INSERTED`), los de los gatillos todavía no.
+- **La app del ventilador se puede trabar.** El botón dice prendido y gira a 0 RPM. Mientras siga así, ni el botón ni `ventilador.sh` hacen nada, porque los dos van por los ajustes. Con root se prende directo: `su -c 'echo 1 > /sys/kernel/fan/fan_enable'` (`0` lo apaga).
+- **Un solo `auto` a la vez.** `arrancar` mira los procesos con `pgrep`. La versión anterior guardaba el PID en un archivo y llegó a haber seis `auto` corriendo juntos.
+
+## Bosquejo: `entradas.sh`
+
+> Escrito antes de que llegara el teléfono y nunca usado en él. La idea era manejar Sway con las entradas físicas. El slider terminó en el asistente de voz, los gatillos no mandan eventos y Sway sigue sin probar en el teléfono. Queda como referencia. La lógica de los gatillos está probada con eventos falsos en una PC.
 
 | Entrada | Acción |
 |---|---|
@@ -43,25 +99,11 @@ Termux y Arch comparten la red: el mismo `adb-local.sh conectar` anda de los dos
 
 Los gatillos actúan **al soltarlos**: así, si apretás los dos juntos, la pantalla no se mueve antes de que arranque el asistente.
 
-### Averiguar los códigos
-
-Con root, `su -c getevent -l`; sin root, `adb shell getevent -lt` (ver arriba). Mové el slider y apretá cada gatillo. Cada uno imprime una línea como:
-
-```
-/dev/input/event4: EV_SW        SW_PEN_INSERTED      00000001
-```
-
-El tercer campo es el código.
-
-### Uso
-
 ```bash
 SLIDER=SW_PEN_INSERTED GATILLO_IZQ=CODIGO GATILLO_DER=CODIGO ./entradas.sh
 ```
 
-Si el teclado aparece al revés (al meter el slider en vez de sacarlo): `SLIDER_INVERTIDO=1`.
-
-Para que arranque solo: un script en `~/.termux/boot/` con **Termux:Boot**.
+Si el teclado aparece al revés (al meter el slider en vez de sacarlo): `SLIDER_INVERTIDO=1`. Para que arranque solo: un script en `~/.termux/boot/` con **Termux:Boot**.
 
 ### Cómo habla con Sway
 
@@ -71,4 +113,20 @@ El teclado en pantalla ([wvkbd](https://github.com/jjsullivan5196/wvkbd)) se con
 
 ### Modo escritorio con teclado Bluetooth
 
-El script del README principal (Etapa 4) sigue en pie: detecta el teclado BT y levanta Termux:X11 con Sway.
+Del mismo bosquejo: detecta un teclado Bluetooth y levanta Termux:X11 con Sway.
+
+```bash
+#!/data/data/com.termux/files/usr/bin/bash
+TECLADO="Keyboard"   # parte del nombre del teclado BT
+
+while true; do
+  if su -c cat /proc/bus/input/devices | grep -qi "$TECLADO"; then
+    if ! pgrep -f termux-x11 >/dev/null; then
+      ~/Arch-Magic/sway/escritorio.sh &
+    fi
+  else
+    pkill -f termux-x11
+  fi
+  sleep 3
+done
+```

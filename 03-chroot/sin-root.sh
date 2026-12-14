@@ -1,7 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/bash
 # ✦ Arch-Magic — Arch Linux sin root (proot)
 #
-# 🚧 Bosquejo: escrito antes de que llegue el teléfono, sin probar.
+# Borrador: escrito antes de que llegue el teléfono, sin probar.
 #
 # Uso:  ./sin-root.sh instalar     instala Arch con proot-distro
 #       ./sin-root.sh configurar   paquetes, idioma, zona horaria y tu usuario
@@ -22,7 +22,7 @@ violeta=$'\e[38;2;155;107;255m'
 normal=$'\e[0m'
 decir() { printf '%s✦%s %s\n' "$violeta" "$normal" "$*"; }
 
-# Como root adentro de Arch (en proot, root es de mentira: no toca Android).
+# Como root adentro de Arch (en proot, el root es simulado: no toca Android).
 como_root() { proot-distro login "$PROOT_DISTRO" -- bash -c "$1"; }
 
 instalar() {
@@ -53,7 +53,7 @@ configurar() {
   "
 
   decir "Usuario $ARCH_USUARIO…"
-  # Sin contraseña para sudo: en proot root es de mentira y no puede tocar
+  # Sin contraseña para sudo: en proot el root es simulado y no puede tocar
   # Android, así que no hay nada que proteger. Con root real (arch.sh) sí pide.
   como_root "
     id $ARCH_USUARIO >/dev/null 2>&1 || useradd -m -G wheel -s /bin/bash $ARCH_USUARIO

@@ -1,6 +1,6 @@
 # 02-root — Bootloader y root
 
-> 🚧 Basado en la [wiki de la comunidad del RM10 Pro](https://github.com/mkonic/redmagic-wiki) (que resume los hilos de XDA hasta agosto de 2026) y en el teléfono real: **NX789J, RedMagicOS 10.0.9 EEA, Android 15, parche de diciembre de 2024, kernel 6.6.30**. Los pasos exactos se completan con la experiencia.
+> Basado en la [wiki de la comunidad del RM10 Pro](https://github.com/mkonic/redmagic-wiki) (que resume los hilos de XDA hasta agosto de 2026) y en el teléfono real: **NX789J, RedMagicOS 10.0.9 EEA, Android 15, parche de diciembre de 2024, kernel 6.6.30**. Los pasos exactos se completan con la experiencia.
 
 ## Paso 0 — Frenar las actualizaciones (hoy)
 
@@ -27,10 +27,10 @@ No hace falta entrar a la pantalla de actualizaciones (ni tocar la notificación
 | | Sin root (proot) | GhostLock | Unlock |
 |---|:---:|:---:|:---:|
 | Toca particiones | No | No | Sí |
-| Garantía y apps de banco | ✅ | ✅ | ❌ |
-| Lector de huellas | ✅ | ✅ | ❌ (ver abajo) |
-| Root | — | ✅ temporal | ✅ permanente |
-| chroot, gatillos, slider | ❌ | ✅ | ✅ |
+| Garantía y apps de banco | Sí | Sí | No |
+| Lector de huellas | Sí | Sí | No (ver abajo) |
+| Root | — | Temporal | Permanente |
+| chroot, gatillos, slider | No | Sí | Sí |
 | Hay que repetirlo al reiniciar | — | Sí | No |
 | Necesita Windows | No | No | Sí |
 | Riesgo | Ninguno | Bajo (si no se escribe nada) | Brick, IMEI |
@@ -54,7 +54,7 @@ uname -r
 | `6.6.92-android15-8-g3637f4904cf5-ab13944661-4k` | Red Magic 10 Pro (firmware 11.x) |
 | `6.6.30-android15-8-g54dcbfbef792-ab12368803-4k` | Red Magic Tablet 3 Pro |
 
-**✅ Confirmado en este teléfono (15/10/2026):** RM10 Pro NX789J, **RedMagicOS 10.0.9 EEA**, kernel `6.6.30-android15-8-g54dcbfbef792-ab12368803-4k` (la misma línea que la Tablet 3 Pro), GhostLock + KernelSU v3.3.1. Anduvo al primer intento: KernelSU muestra *"Funcionando [Jailbreak mode]"*, modo LKM, SELinux estricto. Si no coincide, la app puede sacar los datos que le faltan de una imagen `boot.img` o de un OTA (ver la [página de GhostLock en la wiki](https://github.com/mkonic/redmagic-wiki/blob/main/docs/rm10pro/ghostlock-temp-root.md)).
+**Confirmado en este teléfono (15/10/2026):** RM10 Pro NX789J, **RedMagicOS 10.0.9 EEA**, kernel `6.6.30-android15-8-g54dcbfbef792-ab12368803-4k` (la misma línea que la Tablet 3 Pro), GhostLock + KernelSU v3.3.1. Anduvo al primer intento: KernelSU muestra *"Funcionando [Jailbreak mode]"*, modo LKM, SELinux estricto. Si no coincide, la app puede sacar los datos que le faltan de una imagen `boot.img` o de un OTA (ver la [página de GhostLock en la wiki](https://github.com/mkonic/redmagic-wiki/blob/main/docs/rm10pro/ghostlock-temp-root.md)).
 
 ### Uso
 
@@ -63,9 +63,9 @@ uname -r
 3. En KernelSU → **Superusuario**, activar **Termux** (KernelSU no pregunta solo como Magisk: hay que darle permiso a mano).
 4. En Termux, el root se pide con la ruta completa: `/system/bin/su -c id` tiene que dar `uid=0(root)`. El `su` a secas de Termux busca un archivo que con KernelSU no existe y dice *"No su program found"*; los scripts del repo ya usan `/system/bin/su`.
 
-### ⛔ Reglas para no brickear
+### Reglas para no dañar el equipo
 
-Con el bootloader bloqueado, **cualquier partición modificada deja el teléfono sin arrancar**, y la única salida es EDL desde Windows con un respaldo que quizás no tenés.
+Con el bootloader bloqueado, **cualquier partición modificada deja el teléfono sin arrancar**, y la única salida es EDL desde Windows con un respaldo previo.
 
 - **Nunca tocar "Instalar" en KernelSU**: escribe `init_boot`.
 - Nada de Magisk ni de herramientas que flasheen.
@@ -90,7 +90,7 @@ Qué guarda:
 | Módem | `modemst1`, `modemst2`, `fsg`, `fsc`, `persist` | IMEI, señal y calibración. Únicas de este teléfono: si se borran, no hay de dónde bajarlas |
 | Arranque de fábrica | `abl`, `xbl_config`, `init_boot`, `vbmeta`, `ztecfg`, `uefi`, `devcfg`, `boot` | Las versiones de **antes de los parches** son las que permiten reabrir el unlock más adelante. `ztecfg` es el permiso de unlock y es distinto en cada teléfono |
 
-✅ Probado en este teléfono con el root de GhostLock: las 18 particiones se copiaron y coincidieron con el original.
+Probado en este teléfono con el root de GhostLock: las 18 particiones se copiaron y coincidieron con el original.
 
 Compara cada copia con el teléfono (una copia cortada parece un archivo normal), anota modelo, firmware y kernel en `info.txt`, y guarda un `SHA256SUMS`. **Después sacalo del teléfono**: a la PC y a un segundo lugar.
 
