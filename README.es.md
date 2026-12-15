@@ -4,7 +4,7 @@
 
 **Arch Linux en un teléfono, trabajando junto a Android.**
 
-Arch-Magic pone un Arch Linux ARM completo en un RedMagic 10 Pro y lo conecta con el resto del equipo: la pantalla, la voz, la GPU, el ventilador y las apps de Android. Todo corre en el teléfono, sin desbloquear el bootloader ni escribir una sola partición.
+Arch-Magic pone un Arch Linux ARM completo en un RedMagic 10 Pro y lo conecta con el resto del equipo: la pantalla, la voz, la GPU, el ventilador y las apps de Android. Todo corre en el teléfono. Empezó con el bootloader bloqueado y root temporal; desde el 15 de diciembre de 2026 el equipo está desbloqueado y usa Evolution X con root permanente. Los dos caminos están documentados.
 
 ![Arch Linux ARM en el RedMagic 10 Pro](capturas/fastfetch.jpg)
 
@@ -53,19 +53,21 @@ De acá salieron dos apps publicadas: [RM-VidCamPro](https://github.com/gauchito
                   └──────── kernel de Android 6.6 (GKI) ───────┘
 ```
 
-Arch vive en un chroot sobre el kernel de Android, con el root temporal de [GhostLock](02-root/#camino-1--ghostlock-root-temporal-sin-desbloquear). El bootloader sigue bloqueado, el arranque sigue verificado y el lector de huellas funciona. Android conserva sus apps y datos.
+Arch vive en un chroot sobre el kernel de Android. En este equipo ahora corre sobre [Evolution X](https://github.com/devnotcc/nx789j-evox), con el root de KernelSU Next que trae el kernel de la ROM, así que ya no hay que rehacer los montajes después de cada reinicio. Android conserva sus apps y datos.
+
+En un equipo bloqueado sigue sirviendo el camino original: root temporal con [GhostLock](02-root/#camino-1--ghostlock-root-temporal-sin-desbloquear), con el bootloader bloqueado, el arranque verificado y el lector de huellas andando.
 
 El código de Manos y del asistente de voz todavía no está en este repositorio.
 
 ## Hoja de ruta
 
-La etapa siguiente es que Arch ocupe toda la pantalla, con su propio systemd, sobre un kernel compilado para este equipo. **Todavía no está hecha.** El plan:
+La etapa siguiente es que Arch ocupe toda la pantalla, con su propio systemd, sobre un kernel compilado para este equipo. Los pasos 1 y 2 quedaron hechos el 15 de diciembre de 2026. El plan:
 
 | Paso | Qué incluye |
 |---|---|
-| 1. Desbloqueo | Respaldo completo guardado fuera del teléfono, y después el bootloader |
-| 2. Base nueva | Evolution X, con llamadas, datos, cámara y huella comprobados |
-| 3. Kernel propio | Compilar el kernel publicado sin cambios, arrancar con él y recién después modificarlo |
+| 1. Desbloqueo (hecho) | Respaldo completo guardado fuera del teléfono, y después el bootloader. Se hizo desde RedMagicOS 10.0.9 con ZTE Family Toolbox 1.3.4 |
+| 2. Base nueva (hecho) | Firmware original 11.0.4 y después Evolution X (Android 17). Arch restaurado desde el respaldo. Llamadas, datos, cámara y huella se están comprobando en el uso diario |
+| 3. Kernel propio | Compilar el kernel publicado sin cambios, arrancar con él y recién después modificarlo. Ya compila en una PC, sin diferencias con los módulos de fábrica; todavía no arrancó en el teléfono |
 | 4. Arch en pantalla completa | Escritorio con GPU y systemd; Android queda a un reinicio |
 | 5. Apps de Android en Arch | [Waydroid](https://waydro.id), que corre Android en un contenedor |
 
@@ -73,18 +75,19 @@ El camino se abrió en noviembre de 2026 con el trabajo de [devnotcc](https://gi
 
 Puntos abiertos:
 
-- **Firmware.** Esa ROM pide RedMagicOS 11.0.4 y este equipo está en 10.0.9. No hay, hasta donde pude encontrar, un desbloqueo documentado desde esa versión.
+- **Actualizaciones de firmware.** Para el desbloqueo quedó resuelto: funcionó desde la 10.0.9 y después se grabó el firmware 11.0.4. Para actualizar más adelante, ver la regla del anti-rollback en [Riesgos y límites](#riesgos-y-límites).
 - **Compatibilidad.** En Waydroid, las apps de bancos, el video con protección de copia y los juegos pesados son los casos más dudosos.
 - **Componentes cerrados.** El módem, la cámara y varios controladores dependen de piezas hechas para Android, así que una parte de Android va a seguir abajo.
 
 ## Estado
 
-Al 14 de diciembre de 2026.
+Al 15 de diciembre de 2026.
 
 | Componente | Estado |
 |---|---|
 | Arch en chroot y Claude Code ([`03-chroot/`](03-chroot/)) | En uso diario |
-| Root temporal, respaldo del módem y limpieza de apps ([`02-root/`](02-root/), [`01-debloat/`](01-debloat/)) | En uso diario |
+| Bootloader desbloqueado, Evolution X y KernelSU Next | En uso diario desde el 15 de diciembre |
+| Root temporal con el equipo bloqueado, respaldo del módem y limpieza de apps ([`02-root/`](02-root/), [`01-debloat/`](01-debloat/)) | Usado hasta el 14 de diciembre; sigue valiendo para equipos bloqueados |
 | ADB local cerrado a la red, ventilador y slider ([`04-input/`](04-input/)) | En uso diario |
 | Lectura y control de la pantalla (Manos) | En uso diario |
 | Asistente de voz ([`05-voice/`](05-voice/)) | En uso diario |
@@ -95,12 +98,14 @@ Al 14 de diciembre de 2026.
 | Arch sin root, con proot | Escrito; sin probar en este equipo |
 | `sudo` con huella digital | Probado en PC; en pausa |
 | Gatillos de hombro | En pausa: no mandan eventos fuera del modo juego |
-| Arch en pantalla completa y kernel propio | Próxima etapa |
+| Kernel propio | Compila; todavía no arrancó |
+| Arch en pantalla completa | Próxima etapa |
 
 ## Riesgos y límites
 
-- **El firmware queda congelado.** GhostLock usa una falla del kernel (CVE-2026-43499). Mientras el equipo siga vulnerable para esto, también lo está para una app maliciosa: conviene instalar poco y de fuentes conocidas.
-- **El root dura hasta reiniciar.** Después hay que rehacer montajes y servicios; acá lo hace un atajo.
+- **El firmware queda congelado (camino bloqueado).** GhostLock usa una falla del kernel (CVE-2026-43499). Mientras el equipo siga vulnerable para esto, también lo está para una app maliciosa: conviene instalar poco y de fuentes conocidas.
+- **El root dura hasta reiniciar (camino bloqueado).** Después hay que rehacer montajes y servicios; acá lo hace un atajo.
+- **Fusibles anti-rollback (camino desbloqueado).** Desde RedMagicOS 11.0.14 y el firmware de Android 17, nunca grabar las particiones de la cadena de arranque (xbl, tz, abl, hyp, uefi, aop, devcfg, keymaster): queman eFuses para siempre. Nunca tocar persist, modemst, fsg ni metadata, y bloquear las actualizaciones oficiales (OTA). Las particiones de sistema se pueden actualizar por separado.
 - **ADB pasa a ser root.** El puerto tiene que quedar cerrado a la red con el [candado](04-input/#el-candado-del-5555).
 - **Temperatura.** Compilando, los dos núcleos rápidos llegan a 104 °C en segundos. Los scripts de compilación los dejan afuera y frenan a los 70 °C.
 - **Desbloquear es otro nivel de riesgo.** Borra el teléfono, anula la garantía y puede dejarlo inutilizable o sin IMEI.
@@ -115,14 +120,18 @@ Antes de empezar, leé [las precauciones completas](INSTALACION.md#antes-de-empe
 | SoC | Qualcomm Snapdragon 8 Elite (SM8750), GPU Adreno 830 |
 | Pantalla | 7", 1216×2688 |
 | Extras | Ventilador interno, slider físico, gatillos de hombro, batería de 7050 mAh |
-| Firmware | RedMagicOS 10.0.9 EEA (Android 15, kernel 6.6.30) |
+| Firmware | 11.0.4 global original, debajo de Evolution X (Android 17, kernel 6.6.92). Antes, RedMagicOS 10.0.9 EEA |
 
 ## Créditos y referencias
 
 - [GhostLock](https://github.com/YuKongA/ghostlock-app) y [KernelSU](https://kernelsu.org): el root temporal
 - **SYXZ**, autor de ZTE Family Toolbox, y **AdaUnlocked**, por la [guía de unlock en XDA](https://xdaforums.com/t/red-magic-11-pro-guide-bootloader-unlock-free-also-support-rm10-pad3pro-z70u-z80u-unlock-zte-family-toolbox.4780930/)
 - [Hilo del RedMagic 10 Pro en XDA](https://xdaforums.com/t/redmagic-10-pro.4711211/) y la [wiki de RedMagic](https://mkonic.github.io/redmagic-wiki/rm10pro/overview)
-- [devnotcc](https://github.com/devnotcc): Evolution X, kernel y Debian para el NX789J
+- [devnotcc](https://github.com/devnotcc): Evolution X, el kernel y el Debian para el NX789J, el paquete del firmware 11.0.4 y los consejos sobre el orden del desbloqueo
+- **Hammad Yasin** ([HammadY2346](https://github.com/HammadY2346)), que lleva el grupo de Telegram del RedMagic 10 Pro: la Toolbox 1.3.4, la guía de desbloqueo, las reglas del anti-rollback y [ZeroARB Toolkit](https://github.com/HammadY2346/ZeroARB-Toolkit)
+- La comunidad del RedMagic 10 Pro en Telegram, por contestar las dudas en el momento
+- [KernelSU Next](https://github.com/KernelSU-Next/KernelSU-Next): root permanente
+- [Evolution X](https://evolution-x.org): la ROM en la que se basa este camino
 - [Termux](https://termux.dev) y [Termux:X11](https://github.com/termux/termux-x11)
 - [Mesa](https://mesa3d.org): Turnip y Zink
 - [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan) y [ncnn](https://github.com/Tencent/ncnn)

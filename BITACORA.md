@@ -153,3 +153,17 @@ Hay ROM para el NX789J. El 22 de octubre no encontré ninguna confirmada; ahora 
 Las herramientas de desbloqueo solo andan en Windows, así que se está preparando uno virtual, con QEMU, en la notebook con Arch. Falta ver si el teléfono se puede pasar por USB en modo EDL: en el medio se desconecta y vuelve como si fuera otro aparato. La primera prueba va a ser solo de lectura.
 
 Y un arreglo en el asistente de voz: después de una pausa larga, el reconocedor de Google cierra la frase y empieza otra de cero, y la app se quedaba solo con la última. Ahora las guarda todas.
+
+Más tarde, el kernel de devnotcc compiló en la notebook sin tocarle el código: 4 minutos y medio, y cero diferencias contra los 683 módulos de fábrica de la 11.0.4. Todavía no arrancó en el teléfono.
+
+## Día 62 (15/12)
+
+**Bootloader desbloqueado y Evolution X instalada.**
+
+Antes de tocar nada, tres respaldos fuera del teléfono, comprobados archivo por archivo con sha256: el Arch entero, los 77 GB de almacenamiento interno de Android y todas las particiones menos los datos (21 GB, con el módem y la calibración incluidos), sacadas en modo EDL con la opción de respaldo de ZTE Family Toolbox 1.3.4, corriendo en el Windows virtual.
+
+Nadie había publicado un desbloqueo desde RedMagicOS 10.0.9, pero en el grupo de Telegram Hammad Yasin contó que lo había hecho desde la rama 10 en otro modelo, y devnotcc recomendó desbloquear primero y actualizar después. Ese fue el orden: desbloqueo desde la 10.0.9 con la Toolbox, después el firmware original 11.0.4 que publicó devnotcc y arriba Evolution X 17, con KernelSU Next en el kernel.
+
+Después de restaurar Arch apareció un tropiezo: Termux no abría («Cannot open /dev/ptmx»). El script que monta el chroot compartía /dev y el /dev/pts de Arch tapaba el de Android. Se arregló montando /dev con `rbind` y `make-rslave`, sin el bind aparte de /dev/pts.
+
+Para actualizar en el futuro, Hammad dejó la regla clave: desde la 11.0.14 y el firmware de Android 17, nunca grabar las particiones de arranque (xbl, tz, abl y compañía), porque queman fusibles anti-rollback para siempre. Se actualiza solo el sistema, con su ZeroARB Toolkit o a mano.

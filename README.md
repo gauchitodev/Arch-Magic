@@ -4,7 +4,7 @@
 
 **Arch Linux on a phone, working side by side with Android.**
 
-Arch-Magic runs a full Arch Linux ARM system on a RedMagic 10 Pro and connects it to the rest of the device: the screen, voice, the GPU, the fan and Android apps. Everything runs on the phone, without unlocking the bootloader or writing to a single partition.
+Arch-Magic runs a full Arch Linux ARM system on a RedMagic 10 Pro and connects it to the rest of the device: the screen, voice, the GPU, the fan and Android apps. Everything runs on the phone. It began on a locked bootloader with temporary root; since December 15, 2026 the device is unlocked and runs Evolution X with permanent root. Both paths are documented.
 
 ![Arch Linux ARM on the RedMagic 10 Pro](capturas/fastfetch.jpg)
 
@@ -53,19 +53,21 @@ Two published apps came out of this setup: [RM-VidCamPro](https://github.com/gau
                   └──────── Android kernel 6.6 (GKI) ──────────┘
 ```
 
-Arch lives in a chroot on top of the Android kernel, using temporary root from [GhostLock](02-root/#camino-1--ghostlock-root-temporal-sin-desbloquear). The bootloader stays locked, verified boot stays on and the fingerprint reader works. Android keeps its apps and data.
+Arch lives in a chroot on top of the Android kernel. On this device it now runs on [Evolution X](https://github.com/devnotcc/nx789j-evox) with root from KernelSU Next, built into the ROM's kernel, so mounts no longer have to be set up again after every reboot. Android keeps its apps and data.
+
+On a locked device the original path still works: temporary root from [GhostLock](02-root/#camino-1--ghostlock-root-temporal-sin-desbloquear), with the bootloader locked, verified boot on and the fingerprint reader working.
 
 The code for Manos and the voice assistant is not in this repository yet.
 
 ## Roadmap
 
-The next stage is Arch taking over the whole screen, with its own systemd, on a kernel built for this device. **This has not been done yet.** The plan:
+The next stage is Arch taking over the whole screen, with its own systemd, on a kernel built for this device. Steps 1 and 2 were completed on December 15, 2026. The plan:
 
 | Step | What it involves |
 |---|---|
-| 1. Unlock | A full backup stored off the phone, then the bootloader |
-| 2. New base | Evolution X, with calls, data, camera and fingerprint verified |
-| 3. Custom kernel | Build the published kernel unmodified, boot it, and only then change it |
+| 1. Unlock (done) | A full backup stored off the phone, then the bootloader. Done from RedMagicOS 10.0.9 with ZTE Family Toolbox 1.3.4 |
+| 2. New base (done) | Stock firmware 11.0.4, then Evolution X (Android 17). Arch restored from the backup. Calls, data, camera and fingerprint are being checked in daily use |
+| 3. Custom kernel | Build the published kernel unmodified, boot it, and only then change it. It already builds on a PC with no differences against the stock modules; it has not been booted yet |
 | 4. Full-screen Arch | A GPU-accelerated desktop and systemd; Android stays one reboot away |
 | 5. Android apps inside Arch | [Waydroid](https://waydro.id), which runs Android in a container |
 
@@ -73,18 +75,19 @@ The path opened in November 2026 with [devnotcc](https://github.com/devnotcc)'s 
 
 Open questions:
 
-- **Firmware.** That ROM requires RedMagicOS 11.0.4 and this device is on 10.0.9. As far as I could find, there is no documented unlock from that version.
+- **Firmware updates.** Resolved for the unlock: it worked from 10.0.9, and the 11.0.4 firmware was flashed afterwards. For future updates, see the anti-rollback rule under [Risks and limits](#risks-and-limits).
 - **Compatibility.** In Waydroid, banking apps, copy-protected video and heavy games are the most doubtful cases.
 - **Closed components.** The modem, the camera and several drivers depend on parts made for Android, so some of Android will remain underneath.
 
 ## Status
 
-As of December 14, 2026.
+As of December 15, 2026.
 
 | Component | Status |
 |---|---|
 | Arch in a chroot and Claude Code ([`03-chroot/`](03-chroot/)) | Daily use |
-| Temporary root, modem backup and debloat ([`02-root/`](02-root/), [`01-debloat/`](01-debloat/)) | Daily use |
+| Unlocked bootloader, Evolution X and KernelSU Next | Daily use since December 15 |
+| Temporary root on a locked device, modem backup and debloat ([`02-root/`](02-root/), [`01-debloat/`](01-debloat/)) | Used until December 14; still valid for locked devices |
 | Local ADB closed to the network, fan and slider ([`04-input/`](04-input/)) | Daily use |
 | Screen reading and control (Manos) | Daily use |
 | Voice assistant ([`05-voice/`](05-voice/)) | Daily use |
@@ -95,12 +98,14 @@ As of December 14, 2026.
 | Arch without root, using proot | Written; untested on this device |
 | `sudo` with fingerprint | Tested on a PC; on hold |
 | Shoulder triggers | On hold: they send no events outside game mode |
-| Full-screen Arch and custom kernel | Next stage |
+| Custom kernel | Builds; not booted yet |
+| Full-screen Arch | Next stage |
 
 ## Risks and limits
 
-- **The firmware stays frozen.** GhostLock uses a kernel flaw (CVE-2026-43499). As long as the device is vulnerable to it, a malicious app could use it too: install few apps, from sources you trust.
-- **Root lasts until reboot.** Mounts and services have to be set up again afterwards; here a shortcut does it.
+- **The firmware stays frozen (locked path).** GhostLock uses a kernel flaw (CVE-2026-43499). As long as the device is vulnerable to it, a malicious app could use it too: install few apps, from sources you trust.
+- **Root lasts until reboot (locked path).** Mounts and services have to be set up again afterwards; here a shortcut does it.
+- **Anti-rollback fuses (unlocked path).** From RedMagicOS 11.0.14 and the Android 17 firmware onwards, never flash the boot-chain partitions (xbl, tz, abl, hyp, uefi, aop, devcfg, keymaster): they burn eFuses permanently. Never touch persist, modemst, fsg or metadata, and block official OTA updates. System partitions can be updated on their own.
 - **ADB becomes root.** The port must be closed to the network with the [lock script](04-input/#el-candado-del-5555).
 - **Heat.** While compiling, the two fast cores reach 104 °C within seconds. The build scripts leave them out and pause at 70 °C.
 - **Unlocking is a different level of risk.** It wipes the phone, voids the warranty and can leave it unusable or without an IMEI.
@@ -115,14 +120,18 @@ Before starting, read the [full precautions (Spanish)](INSTALACION.md#antes-de-e
 | SoC | Qualcomm Snapdragon 8 Elite (SM8750), Adreno 830 GPU |
 | Display | 7", 1216×2688 |
 | Extras | Internal fan, physical slider, shoulder triggers, 7050 mAh battery |
-| Firmware | RedMagicOS 10.0.9 EEA (Android 15, kernel 6.6.30) |
+| Firmware | Stock 11.0.4 global under Evolution X (Android 17, kernel 6.6.92). Originally RedMagicOS 10.0.9 EEA |
 
 ## Credits and references
 
 - [GhostLock](https://github.com/YuKongA/ghostlock-app) and [KernelSU](https://kernelsu.org): temporary root
 - **SYXZ**, author of ZTE Family Toolbox, and **AdaUnlocked**, for the [unlock guide on XDA](https://xdaforums.com/t/red-magic-11-pro-guide-bootloader-unlock-free-also-support-rm10-pad3pro-z70u-z80u-unlock-zte-family-toolbox.4780930/)
 - [RedMagic 10 Pro thread on XDA](https://xdaforums.com/t/redmagic-10-pro.4711211/) and the [RedMagic wiki](https://mkonic.github.io/redmagic-wiki/rm10pro/overview)
-- [devnotcc](https://github.com/devnotcc): Evolution X, kernel and Debian for the NX789J
+- [devnotcc](https://github.com/devnotcc): Evolution X, the kernel and Debian for the NX789J, the 11.0.4 firmware package, and advice on the unlock order
+- **Hammad Yasin** ([HammadY2346](https://github.com/HammadY2346)), who runs the RedMagic 10 Pro Telegram group: the Toolbox 1.3.4 release, the unlock guide, the anti-rollback rules and [ZeroARB Toolkit](https://github.com/HammadY2346/ZeroARB-Toolkit)
+- The RedMagic 10 Pro Telegram community, for answering questions in real time
+- [KernelSU Next](https://github.com/KernelSU-Next/KernelSU-Next): permanent root
+- [Evolution X](https://evolution-x.org): the ROM this port is based on
 - [Termux](https://termux.dev) and [Termux:X11](https://github.com/termux/termux-x11)
 - [Mesa](https://mesa3d.org): Turnip and Zink
 - [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan) and [ncnn](https://github.com/Tencent/ncnn)
