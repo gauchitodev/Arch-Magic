@@ -73,7 +73,7 @@ Since December 15, 2026, part of Android's own interface is also made from Arch.
 - **Fan by temperature.** A KernelSU module reads the skin and CPU temperatures and sets the fan level: level 2 from 40 °C of skin temperature and level 5 from 44 °C; levels 3 and 5 when the CPU reaches 75 and 85 °C. Under load it checks every 5 s, at rest every 60 s, without waking the phone. A quick settings tile switches between automatic, on and off.
 - **Widgets** ([`06-launcher/`](06-launcher/)). Temperatures and network speed, and shortcuts that run Termux scripts, in the colors of combination 141 from Sanzo Wada's *A Dictionary of Color Combinations*.
 
-<p align="center"><img src="capturas/pastilla.png" width="600" alt="Two test states of the status bar pill"><br><sub>The pill in two test states: the time with the stamp, the newest notification (here the battery) and the band with an ongoing notification, a call, a recording, the camera and the microphone</sub></p>
+<p align="center"><img src="capturas/pastilla.gif" width="800" alt="The status bar pill, live"><br><sub>The pill live: the time, the rotating stamp (battery, signal) and the song playing</sub></p>
 
 Of all this, only the shade's code is in this repository so far.
 

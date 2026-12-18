@@ -73,7 +73,7 @@ Desde el 15 de diciembre de 2026, una parte de la propia interfaz de Android tam
 - **Ventilador por temperatura.** Un módulo de KernelSU lee la temperatura de la piel y del procesador y elige el nivel: 2 desde 40 °C de piel y 5 desde 44 °C; 3 y 5 cuando el procesador llega a 75 y 85 °C. Con carga mira cada 5 s y en reposo cada 60 s, sin despertar al teléfono. Un mosaico de ajustes rápidos pasa de automático a prendido y a apagado.
 - **Widgets** ([`06-launcher/`](06-launcher/)). Temperaturas y velocidad de la red, y atajos que corren scripts de Termux, con los colores de la combinación 141 de *A Dictionary of Color Combinations*, de Sanzo Wada.
 
-<p align="center"><img src="capturas/pastilla.png" width="600" alt="Dos estados de prueba de la pastilla de la barra de estado"><br><sub>La pastilla en dos estados de prueba: la hora con el sello, el último aviso (acá, la batería) y la banda con un aviso en curso, una llamada, una grabación, la cámara y el micrófono</sub></p>
+<p align="center"><img src="capturas/pastilla.gif" width="800" alt="La pastilla de la barra de estado, en vivo"><br><sub>La pastilla en vivo: la hora, el sello que va rotando (batería, señal) y la canción que suena</sub></p>
 
 De todo esto, por ahora solo el código de la cortina está en este repositorio.
 
