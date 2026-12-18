@@ -12,6 +12,8 @@
 #   /system/bin/su -c "sh $C"         poner
 #   /system/bin/su -c "sh $C sacar"   sacar
 
+# El su de KernelSU Next deja el PATH de Termux: sin esto no encuentra iptables.
+PATH=/system/bin:$PATH
 modo="${1:-poner}"
 TERMUX_UID=$(stat -c %u /data/data/com.termux) || {
   echo "No encuentro Termux: no pongo el candado." >&2; exit 1; }

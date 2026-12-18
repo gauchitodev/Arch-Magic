@@ -1,0 +1,6 @@
+id=candado_5555
+name=Candado del ADB por red
+version=1.0
+versionCode=1
+author=gauchitodev
+description=Al prender, cierra el puerto 5555 de afuera; adentro solo entran Arch y Termux.
