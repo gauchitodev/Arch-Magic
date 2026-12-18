@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Lo que LSPosed sugiere tildar: solo la interfaz del sistema. -->
+    <string-array name="alcance">
+        <item>com.android.systemui</item>
+    </string-array>
+</resources>

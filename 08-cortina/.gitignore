@@ -1,0 +1,6 @@
+# Lo que arma compilar.sh y lo que baja: no va al repo
+build/
+*.apk
+libs/
+# La llave de firma, si se deja acá adentro
+firma/
