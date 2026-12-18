@@ -4,7 +4,7 @@
 
 **Arch Linux en un teléfono, trabajando junto a Android.**
 
-Arch-Magic pone un Arch Linux ARM completo en un RedMagic 10 Pro y lo conecta con el resto del equipo: la pantalla, la voz, la GPU, el ventilador y las apps de Android. Todo corre en el teléfono. Empezó con el bootloader bloqueado y root temporal; desde el 15 de diciembre de 2026 el equipo está desbloqueado y usa Evolution X con root permanente. Los dos caminos están documentados.
+Arch-Magic pone un Arch Linux ARM completo en un RedMagic 10 Pro y lo conecta con el resto del equipo: la pantalla, la voz, la GPU, el ventilador, las apps de Android y la propia interfaz del sistema. Todo corre en el teléfono. Empezó con el bootloader bloqueado y root temporal; desde el 15 de diciembre de 2026 el equipo está desbloqueado y usa Evolution X con root permanente. Los dos caminos están documentados.
 
 ![Arch Linux ARM en el RedMagic 10 Pro](capturas/fastfetch.jpg)
 
@@ -21,7 +21,8 @@ Un teléfono de gama alta tiene procesador, memoria y GPU de sobra, y Android de
 - **Un agente que maneja el equipo.** Claude Code corre nativo en Arch, lee la pantalla de Android como texto y hace gestos exactos. No abre puertos de red: atiende por un socket que solo aceptan root, ADB y el usuario de Arch.
 - **Control por voz.** El slider físico abre el micrófono. Al cerrarlo, el pedido llega a Arch y la respuesta sale en voz alta.
 - **GPU desde Linux.** Vulkan y OpenGL con los drivers libres de Mesa, usados también para correr redes neuronales.
-- **Hardware desde la consola.** Ventilador, temperaturas y entradas físicas.
+- **Hardware desde la consola.** Ventilador, temperaturas y entradas físicas. Además, un módulo de KernelSU maneja el ventilador solo, según la temperatura de la piel y del procesador.
+- **La interfaz de Android, cambiada desde adentro.** Una cortina de notificaciones dibujada dentro del SystemUI, una barra de estado que muestra la hora y los avisos en texto, íconos neón y widgets para la pantalla de inicio, todo hecho desde Arch. No se graba nada: son módulos de KernelSU y de LSPosed, overlays que se aplican en caliente y apps comunes.
 
 ## Resultados medidos
 
@@ -49,6 +50,7 @@ De acá salieron dos apps publicadas: [RM-VidCamPro](https://github.com/gauchito
 │ Servicio de accesibilidad (Manos) │◄────►│ Claude Code                           │
 │ Micrófono y altavoz (Asistente)   │ sock │ Vigía del slider y de la voz          │
 │ ADB local, cerrado a la red       │      │ Mesa: Turnip (Vulkan), Zink (OpenGL)  │
+│ SystemUI con un módulo LSPosed    │      │ Java, aapt2 y d8: APKs y módulos      │
 └─────────────────┬─────────────────┘      └───────────────────┬───────────────────┘
                   └──────── kernel de Android 6.6 (GKI) ───────┘
 ```
@@ -59,6 +61,22 @@ En un equipo bloqueado sigue sirviendo el camino original: root temporal con [Gh
 
 El código de Manos y del asistente de voz todavía no está en este repositorio.
 
+## La interfaz de Android
+
+Desde el 15 de diciembre de 2026, una parte de la propia interfaz de Android también se hace desde Arch. No se graba nada ni se reemplaza ninguna app del sistema: un módulo de LSPosed corre dentro del SystemUI, módulos de KernelSU suman overlays y servicios, y el resto son apps comunes. Todo se escribe, se compila y se instala en el teléfono.
+
+<p align="center"><img src="capturas/cortina-neon.jpg" width="260" alt="La cortina de notificaciones con el fondo neón, los mosaicos en flúor y la marquesina"> <img src="capturas/inicio-neon.jpg" width="260" alt="La pantalla de inicio con los íconos neón y la pastilla de la barra de estado"><br><sub>La cortina de notificaciones (18 de diciembre) y la pantalla de inicio con los íconos neón (15 de diciembre)</sub></p>
+
+- **Cortina de notificaciones** ([`08-cortina/`](08-cortina/)). Un módulo de LSPosed que cambia la cortina de Android desde adentro del SystemUI: fondo negro con una franja flúor que corre en diagonal y cambia de color, mosaicos de ajustes rápidos en colores flúor y una marquesina con el día, una frase, la batería y la próxima alarma. También esconde la barra de estado, que reemplaza la pastilla. El fondo se anima solo con la cortina a la vista, a unos 72 cuadros por segundo; cerrada, no dibuja nada. Cada parte se apaga sin reiniciar.
+- **Pastilla en la barra de estado** (Manos). Reemplaza la hora y los íconos de avisos por una pastilla de color: la hora, un sello que va rotando con el estado del sistema (VPN, Bluetooth, señal, Wi-Fi, batería, sonido, alarma, temperatura) y el último aviso de cada app, de a uno, con el color de esa app. Al lado, una banda con un bloque por cada estado activo: micrófono, cámara, llamada con su tiempo, grabación de pantalla y avisos en curso. Se esconde al abrir la cortina y en la pantalla de bloqueo; desde el 18 de diciembre ya no se esconde cuando aparece el panel del volumen.
+- **Íconos neón.** 74 íconos dibujados con Python y Pillow. El launcher de Pixel no usa paquetes de íconos, así que se reemplaza el ícono de cada app: 49 apps con overlays fabricados que se aplican en caliente, sin reiniciar, y 15 con un módulo de KernelSU con overlays estáticos. 7 apps siguen con su ícono original, por APK partidos o recursos ofuscados.
+- **Ventilador por temperatura.** Un módulo de KernelSU lee la temperatura de la piel y del procesador y elige el nivel: 2 desde 40 °C de piel y 5 desde 44 °C; 3 y 5 cuando el procesador llega a 75 y 85 °C. Con carga mira cada 5 s y en reposo cada 60 s, sin despertar al teléfono. Un mosaico de ajustes rápidos pasa de automático a prendido y a apagado.
+- **Widgets** ([`06-launcher/`](06-launcher/)). Temperaturas y velocidad de la red, y atajos que corren scripts de Termux, con los colores de la combinación 141 de *A Dictionary of Color Combinations*, de Sanzo Wada.
+
+<p align="center"><img src="capturas/pastilla.png" width="600" alt="Dos estados de prueba de la pastilla de la barra de estado"><br><sub>La pastilla en dos estados de prueba: la hora con el sello, el último aviso (acá, la batería) y la banda con un aviso en curso, una llamada, una grabación, la cámara y el micrófono</sub></p>
+
+De todo esto, por ahora solo el código de la cortina está en este repositorio.
+
 ## Hoja de ruta
 
 La etapa siguiente es que Arch ocupe toda la pantalla, con su propio systemd, sobre un kernel compilado para este equipo. Los pasos 1 y 2 quedaron hechos el 15 de diciembre de 2026. El plan:
@@ -67,8 +85,8 @@ La etapa siguiente es que Arch ocupe toda la pantalla, con su propio systemd, so
 |---|---|
 | 1. Desbloqueo (hecho) | Respaldo completo guardado fuera del teléfono, y después el bootloader. Se hizo desde RedMagicOS 10.0.9 con ZTE Family Toolbox 1.3.4 |
 | 2. Base nueva (hecho) | Firmware original 11.0.4 y después Evolution X (Android 17). Arch restaurado desde el respaldo. Llamadas, datos, cámara y huella se están comprobando en el uso diario |
-| 3. Kernel propio | Compilar el kernel publicado sin cambios, arrancar con él y recién después modificarlo. Ya compila en una PC, sin diferencias con los módulos de fábrica; todavía no arrancó en el teléfono |
-| 4. Arch en pantalla completa | Escritorio con GPU y systemd; Android queda a un reinicio |
+| 3. Kernel propio | Compilar el kernel publicado sin cambios, arrancar con él y recién después modificarlo. Ya compila en una PC, sin diferencias con los módulos de fábrica, y las imágenes de arranque de fábrica de las dos ranuras (boot, init_boot, vendor_boot, dtbo, vbmeta) están respaldadas fuera del teléfono. Todavía no arrancó en el teléfono |
+| 4. Arch en pantalla completa | Escritorio con GPU y systemd; Android queda a un reinicio. Hay lista una imagen de Arch Linux ARM con KDE Plasma 6.8 para el [nx789j-linux](https://github.com/devnotcc/nx789j-linux) de devnotcc, que la arranca desde un archivo en `/data` sin tocar ninguna partición. Se armó y se probó en una PC, donde systemd llega al modo multiusuario en una máquina virtual; la sesión de Plasma solo se puede probar en el teléfono. Todavía no se instaló en el teléfono |
 | 5. Apps de Android en Arch | [Waydroid](https://waydro.id), que corre Android en un contenedor |
 
 El camino se abrió en noviembre de 2026 con el trabajo de [devnotcc](https://github.com/devnotcc) para este mismo modelo: [Evolution X](https://github.com/devnotcc/nx789j-evox), el [código del kernel](https://github.com/devnotcc/android_kernel_nubia_nx789j) y un [Debian con KDE](https://github.com/devnotcc/nx789j-linux) que usa la pantalla completa sobre el kernel de Android.
@@ -81,15 +99,20 @@ Puntos abiertos:
 
 ## Estado
 
-Al 15 de diciembre de 2026.
+Al 18 de diciembre de 2026.
 
 | Componente | Estado |
 |---|---|
 | Arch en chroot y Claude Code ([`03-chroot/`](03-chroot/)) | En uso diario |
 | Bootloader desbloqueado, Evolution X y KernelSU Next | En uso diario desde el 15 de diciembre |
 | Root temporal con el equipo bloqueado, respaldo del módem y limpieza de apps ([`02-root/`](02-root/), [`01-debloat/`](01-debloat/)) | Usado hasta el 14 de diciembre; sigue valiendo para equipos bloqueados |
-| ADB local cerrado a la red, ventilador y slider ([`04-input/`](04-input/)) | En uso diario |
+| ADB local cerrado a la red y slider ([`04-input/`](04-input/)) | En uso diario |
 | Lectura y control de la pantalla (Manos) | En uso diario |
+| Pastilla de la barra de estado (Manos) | En uso diario desde el 15 de diciembre |
+| Cortina de notificaciones, módulo LSPosed ([`08-cortina/`](08-cortina/)) | En uso diario desde el 16 de diciembre |
+| Íconos neón (overlays y un módulo de KernelSU) | En uso diario desde el 15 de diciembre |
+| Ventilador por temperatura (módulo de KernelSU) | En uso diario desde el 15 de diciembre |
+| Widgets de temperaturas y atajos ([`06-launcher/`](06-launcher/)) | En uso diario |
 | Asistente de voz ([`05-voice/`](05-voice/)) | En uso diario |
 | Compilación de apps de Android desde Arch | Funciona |
 | Vulkan, OpenGL y Real-ESRGAN en la GPU ([`07-gpu/`](07-gpu/)) | Funciona |
@@ -98,8 +121,8 @@ Al 15 de diciembre de 2026.
 | Arch sin root, con proot | Escrito; sin probar en este equipo |
 | `sudo` con huella digital | Probado en PC; en pausa |
 | Gatillos de hombro | En pausa: no mandan eventos fuera del modo juego |
-| Kernel propio | Compila; todavía no arrancó |
-| Arch en pantalla completa | Próxima etapa |
+| Kernel propio | Compila; arranque de fábrica respaldado; todavía no arrancó |
+| Arch en pantalla completa | Imagen armada y probada en una PC; sin instalar en el teléfono |
 
 ## Riesgos y límites
 
@@ -107,6 +130,7 @@ Al 15 de diciembre de 2026.
 - **El root dura hasta reiniciar (camino bloqueado).** Después hay que rehacer montajes y servicios; acá lo hace un atajo.
 - **Fusibles anti-rollback (camino desbloqueado).** Desde RedMagicOS 11.0.14 y el firmware de Android 17, nunca grabar las particiones de la cadena de arranque (xbl, tz, abl, hyp, uefi, aop, devcfg, keymaster): queman eFuses para siempre. Nunca tocar persist, modemst, fsg ni metadata, y bloquear las actualizaciones oficiales (OTA). Las particiones de sistema se pueden actualizar por separado.
 - **ADB pasa a ser root.** El puerto tiene que quedar cerrado a la red con el [candado](04-input/#el-candado-del-5555).
+- **Módulos dentro del SystemUI.** El módulo de la cortina corre dentro de la interfaz del sistema: una falla ahí puede hacer que se cierre una y otra vez. Se apaga en vivo o con una propiedad del sistema, y el modo seguro de KernelSU arranca con todos los módulos apagados. Si después de varias caídas Android ofrece borrar el teléfono, elegir «Try again»: ver [`08-cortina/`](08-cortina/#si-algo-sale-mal).
 - **Temperatura.** Compilando, los dos núcleos rápidos llegan a 104 °C en segundos. Los scripts de compilación los dejan afuera y frenan a los 70 °C.
 - **Desbloquear es otro nivel de riesgo.** Borra el teléfono, anula la garantía y puede dejarlo inutilizable o sin IMEI.
 
@@ -127,7 +151,7 @@ Antes de empezar, leé [las precauciones completas](INSTALACION.md#antes-de-empe
 - [GhostLock](https://github.com/YuKongA/ghostlock-app) y [KernelSU](https://kernelsu.org): el root temporal
 - **SYXZ**, autor de ZTE Family Toolbox, y **AdaUnlocked**, por la [guía de unlock en XDA](https://xdaforums.com/t/red-magic-11-pro-guide-bootloader-unlock-free-also-support-rm10-pad3pro-z70u-z80u-unlock-zte-family-toolbox.4780930/)
 - [Hilo del RedMagic 10 Pro en XDA](https://xdaforums.com/t/redmagic-10-pro.4711211/) y la [wiki de RedMagic](https://mkonic.github.io/redmagic-wiki/rm10pro/overview)
-- [devnotcc](https://github.com/devnotcc): Evolution X, el kernel y el Debian para el NX789J, el paquete del firmware 11.0.4 y los consejos sobre el orden del desbloqueo
+- [devnotcc](https://github.com/devnotcc): Evolution X, el kernel y el Debian para el NX789J, el paquete del firmware 11.0.4 y los consejos sobre el orden del desbloqueo. La imagen de Arch para pantalla completa se apoya en el lanzador, los servicios y los parches de Mesa de nx789j-linux
 - **Hammad Yasin** ([HammadY2346](https://github.com/HammadY2346)), que lleva el grupo de Telegram del RedMagic 10 Pro: la Toolbox 1.3.4, la guía de desbloqueo, las reglas del anti-rollback y [ZeroARB Toolkit](https://github.com/HammadY2346/ZeroARB-Toolkit)
 - La comunidad del RedMagic 10 Pro en Telegram, por contestar las dudas en el momento
 - [KernelSU Next](https://github.com/KernelSU-Next/KernelSU-Next): root permanente
@@ -135,6 +159,8 @@ Antes de empezar, leé [las precauciones completas](INSTALACION.md#antes-de-empe
 - [Termux](https://termux.dev) y [Termux:X11](https://github.com/termux/termux-x11)
 - [Mesa](https://mesa3d.org): Turnip y Zink
 - [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan) y [ncnn](https://github.com/Tencent/ncnn)
+- [NeoZygisk](https://github.com/JingMatrix/NeoZygisk), [Vector](https://github.com/JingMatrix/Vector) (el LSPosed de JingMatrix) y la [API de Xposed](https://api.xposed.info): la base del módulo de la cortina
+- *A Dictionary of Color Combinations*, de Sanzo Wada: los colores de los widgets
 - [Unexpected Keyboard](https://github.com/Julow/Unexpected-Keyboard), [FUTO Voice Input](https://voiceinput.futo.org) y [Lawnchair](https://lawnchair.app)
 
 ## Licencia

@@ -8,7 +8,7 @@ El ADB local con el que Arch alcanza al resto del teléfono, y las piezas físic
 |---|---|
 | [`adb-local.sh`](adb-local.sh) | ADB contra el propio teléfono en `127.0.0.1:5555`. Se empareja una vez con Wi-Fi y después anda sin red hasta reiniciar. El usuario `shell` saca capturas, toca la pantalla y lee los botones (`getevent`) |
 | [`candado-5555.sh`](candado-5555.sh) | Cierra ese puerto a la red y, adentro del teléfono, lo deja solo para Arch y Termux. Necesita root |
-| [`ventilador.sh`](ventilador.sh) | `estado`, `prender`, `fuerte`, `apagar`, y `auto` (prende a 40 °C de piel, apaga a 37 °C; si lo prendiste vos, no lo toca). `arrancar` lo deja de fondo, para el `.bashrc` de Termux |
+| [`ventilador.sh`](ventilador.sh) | Con RedMagicOS: `estado`, `prender`, `fuerte`, `apagar`, y `auto` (prende a 40 °C de piel, apaga a 37 °C; si lo prendiste vos, no lo toca). `arrancar` lo deja de fondo, para el `.bashrc` de Termux. En Evolution X no anda: ver [el módulo](#en-evolution-x-un-módulo-de-kernelsu) |
 
 Termux y Arch comparten la red: el mismo `adb-local.sh conectar` anda de los dos lados (cada uno con su llave; la primera vez Android pregunta).
 
@@ -26,7 +26,7 @@ C=~/Arch-Magic/04-input/candado-5555.sh
 /system/bin/su -c "sh $C sacar"   # sacar
 ```
 
-Va **antes** de abrir el puerto, y se pierde al reiniciar, igual que el root. El UID de Termux lo saca solo, del dueño de su carpeta: cambia cada vez que se reinstala Termux o la ROM.
+Va **antes** de abrir el puerto, y se pierde al reiniciar: acá lo vuelve a poner el atajo Inicio, que con Evolution X corre solo al prender el teléfono ([`06-launcher/`](../06-launcher/)). El UID de Termux lo saca solo, del dueño de su carpeta: cambia cada vez que se reinstala Termux o la ROM.
 
 ## Lo que encontramos en el NX789J
 
@@ -63,6 +63,8 @@ adb shell settings delete system fourth_physical_key_function_value
 
 Con el slider libre, lo lee el vigía del [asistente de voz](../05-voice/).
 
+En Evolution X no está el Game Space. El slider lo maneja la app de ajustes de la ROM (`org.lineageos.nubia.parts`), que le asigna una acción: acá tenía la de prender el ventilador, que arrancaba cada vez que se usaba el asistente. Quedó sin acción (`slider_action` en `none`), y el slider lo lee solo el vigía.
+
 Aparte: Termux alterna su teclado con **Ctrl+Alt+K**, que se puede mandar por ADB con `input keycombination`. `dumpsys input_method | grep mInputShown` dice si está visible.
 
 ### Los gatillos
@@ -71,7 +73,7 @@ Son capacitivos y fuera del modo juego no mandan ningún evento. Sin resolver.
 
 ### El ventilador
 
-El botón de los ajustes rápidos no habla con el kernel: cambia ajustes de Android, y la app `cn.nubia.fan` los pasa a `/sys/kernel/fan` (`fan_enable`, `fan_speed_level`, `fan_speed_count` = RPM). Desde Arch y desde ADB esos archivos se leen sin root; Termux y las apps comunes no pueden.
+Con RedMagicOS, el botón de los ajustes rápidos no habla con el kernel: cambia ajustes de Android, y la app `cn.nubia.fan` los pasa a `/sys/kernel/fan` (`fan_enable`, `fan_speed_level`, `fan_speed_count` = RPM). Desde Arch y desde ADB esos archivos se leen sin root; Termux y las apps comunes no pueden.
 
 | Ajuste (`settings put system …`) | Valor | Efecto |
 |---|---|---|
@@ -84,6 +86,21 @@ Dos cosas que pasaron:
 
 - **La app del ventilador se puede trabar.** El botón dice prendido y gira a 0 RPM. Mientras siga así, ni el botón ni `ventilador.sh` hacen nada, porque los dos van por los ajustes. Con root se prende directo: `su -c 'echo 1 > /sys/kernel/fan/fan_enable'` (`0` lo apaga).
 - **Un solo `auto` a la vez.** `arrancar` mira los procesos con `pgrep`. La versión anterior guardaba el PID en un archivo y llegó a haber seis `auto` corriendo juntos.
+
+#### En Evolution X: un módulo de KernelSU
+
+Evolution X no trae `cn.nubia.fan`, así que los ajustes de arriba y `ventilador.sh` no hacen nada. El ventilador lo maneja la app de ajustes de la ROM, que no mira la temperatura: lo prende con la carga rápida, el modo de rendimiento y los juegos, y, si su modo manual está prendido, cada vez que se prende la pantalla.
+
+Acá lo maneja un módulo de KernelSU, `ventilador_auto`, que escribe directo en `/sys/kernel/fan`:
+
+| Mira | Sube | Baja |
+|---|---|---|
+| Piel (`skin-msm-therm`) | Nivel 2 desde 40 °C, nivel 5 desde 44 °C | De 5 a 2 bajo 42 °C; apaga bajo 37 °C |
+| Procesador (la zona más caliente de `cpu-*` y `cpuss-*`) | Nivel 3 desde 75 °C, nivel 5 desde 85 °C | Lo sostiene hasta bajar de 65 °C |
+
+Manda el más alto de los dos. Mira cada 5 s con el procesador arriba del 40 % de uso o de 75 °C, cada 15 s si hay algo de uso o el ventilador está prendido, y cada 60 s en reposo; la espera no despierta al teléfono. Tiene tres modos, `auto`, `prendido` y `apagado`, que se cambian con el botón del módulo en KernelSU o con un mosaico de los ajustes rápidos de la app de temperaturas ([`06-launcher/`](../06-launcher/)). Para que no se pelee con el módulo, el modo manual de la app de la ROM tiene que quedar apagado.
+
+El código del módulo todavía no está en este repositorio.
 
 ## Bosquejo: `entradas.sh`
 

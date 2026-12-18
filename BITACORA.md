@@ -168,6 +168,14 @@ Después de restaurar Arch apareció un tropiezo: Termux no abría («Cannot ope
 
 Para actualizar en el futuro, Hammad dejó la regla clave: desde la 11.0.14 y el firmware de Android 17, nunca grabar las particiones de arranque (xbl, tz, abl y compañía), porque queman fusibles anti-rollback para siempre. Se actualiza solo el sistema, con su ZeroARB Toolkit o a mano.
 
+A la tarde, con Arch andando sobre la ROM nueva, empezó la parte de la interfaz:
+
+- **Íconos neón.** 74 íconos dibujados con Python y Pillow. El launcher de Pixel no acepta paquetes de íconos y la pantalla de temas de la ROM no los muestra, así que se cambia el ícono de cada app con overlays fabricados: se registran con root, se aplican sin reiniciar y alcanzan a 49 apps. Para que el launcher los relea hay que prender y apagar los íconos temáticos. Las apps que envuelven el ícono en un `<bitmap>` no aceptan un overlay fabricado: para esas quedó armado un módulo de KernelSU con overlays estáticos.
+- **Ventilador.** En Evolution X no está la app del ventilador de RedMagic, y la de la ROM no mira la temperatura: lo prende con el modo de rendimiento, con los juegos o al sacar el slider, que acá es cada vez que se usa el asistente de voz. La acción del slider quedó en «ninguna» y un módulo de KernelSU maneja el ventilador por la temperatura de la piel, con un mosaico en los ajustes rápidos para pasarlo a prendido o apagado.
+- **Pastilla en la barra de estado.** Manos dibuja, encima de la barra y sin frenar los toques, una pastilla con la hora, el estado del sistema y el último aviso de cada app con su color. A la noche sumó una banda con el micrófono, la cámara, las llamadas y la grabación de pantalla.
+- **Kernel propio, fase 0.** Sin cable ni reinicios: las imágenes de arranque de las dos ranuras (boot, init_boot, vendor_boot, dtbo, vbmeta) respaldadas fuera del teléfono y comprobadas con sha256, y la configuración del kernel que corre comparada con la del compilado: es la misma.
+- **Cortina.** Manos llegó a dibujar una cortina propia encima de la de Android, pero la de Android seguía abajo. Quedó preparado un módulo de LSPosed (0.1.0) que la cambia desde adentro del SystemUI, con el paso a paso para instalar NeoZygisk y Vector.
+
 ## Día 63 (16/12)
 
 Primer reinicio con la ROM nueva, y Arch arrancó a medias: sin `/proc` ni `/dev`, `/dev/null: Permission denied` y Claude Code sin encontrar la carpeta del usuario, que estaba bien. El root de KernelSU Next sobrevive al reinicio; los montajes no, y el atajo que los rehace fallaba sin que se viera.
@@ -181,3 +189,23 @@ Eran tres cosas juntas:
 Arreglo: el `mount` de util-linux de Termux (`pkg install mount-utils`) para esos dos pasos, rutas completas para el de Android, y el script corta con un mensaje si algo falla en vez de entrar a un Arch a medio montar. Si `/dev` queda compartido, el script ya no lo desmonta: un `umount` ahí se lleva las terminales de Android. Se sale reiniciando.
 
 También: el candado del 5555 tenía fijo el número de usuario de Termux, que cambió al reinstalar. Ahora lo lee del sistema.
+
+Ese reinicio, en dos pasos, era para instalar lo preparado el día anterior: el metamódulo de montaje de KernelSU (meta-overlayfs, sin el que los módulos no montan sus archivos de sistema), el módulo de los íconos, NeoZygisk y Vector. Vector cargó la cortina en el SystemUI, y salió la 0.2.0: una franja en diagonal que corre y cambia de flúor, la marquesina y un brillo que cruzaba en cada cambio de color. Con la cortina abierta va a 72 cuadros por segundo, con una mediana de 11 a 14 ms por cuadro; cerrada, no queda nada corriendo.
+
+El ventilador pasó a mirar también el procesador, que llegaba a 100 °C con la piel en 40: nivel 3 desde 75 °C y 5 desde 85 °C, y el intervalo cambia según el uso del procesador. Al revisar quién más tocaba el ventilador apareció el modo manual de la app de la ROM, prendido: lo prendía y apagaba con la pantalla y se peleaba con el módulo. Quedó apagado; la app todavía lo prende con la carga rápida, el modo de rendimiento y los juegos.
+
+Probado y descartado: una barra de navegación más baja (40 dp en vez de 48) con un overlay de `framework-res` puesto por un módulo de KernelSU. La barra quedaba bien, pero todo lo que usa WebView dejó de cargar, Chrome incluido: el proceso `webview_zygote` no ve los montajes de los módulos, busca el APK del overlay, no lo encuentra («Failed open(/product/overlay/BarraBaja/BarraBaja.apk)») y aborta. Pasa con cualquier overlay de `framework-res` puesto así. No se puede apagar en caliente, y montarlo a mano en el espacio de `webview_zygote` dio «Invalid argument». Un overlay fabricado tampoco sirve: acepta enteros, colores y archivos, pero no medidas. El módulo quedó apagado; la barra baja queda para cuando se pueda hacer desde la ROM.
+
+## Día 64 (17/12)
+
+El widget de temperaturas, rehecho con la combinación 141 de *A Dictionary of Color Combinations*, de Sanzo Wada: fondo azul petróleo, verde, naranja, ámbar y gris. Cuatro números grandes con su barrita (procesador, GPU, piel y batería) y abajo la velocidad de la red. Al lado, un segundo widget de la misma app, Atajos, con el mismo estilo: corre los scripts de Termux con `RUN_COMMAND` y reemplazó al de Termux:Widget. Un detalle de Android: en un widget no se puede usar una `View` suelta, solo los contenedores permitidos, como `FrameLayout`.
+
+En la notebook quedó armada la imagen de Arch Linux ARM con KDE Plasma 6.8 para el lanzador nx789j-linux de devnotcc: 712 paquetes, Mesa con los parches de devnotcc y los servicios del lanzador pasados a Arch. En una máquina virtual aarch64, systemd llega al modo multiusuario en unos 75 segundos; lo que necesita el hardware del teléfono (pantalla, GPU, Wi-Fi, Bluetooth, sonido) solo se puede probar ahí. La imagen está lista y sin instalar. Cuando se instale, arranca Linux una sola vez por pedido (si no levanta, el reinicio siguiente ya es Android) y no toca particiones.
+
+## Día 65 (18/12)
+
+La cortina pasa a la 0.2.1: el brillo que cruzaba de izquierda a derecha en cada cambio de color era demasiado y se sacó.
+
+La pastilla ya no se esconde cuando aparece el panel del volumen. Para saber si se abrió la cortina mira las ventanas del sistema, y el panel del volumen es una ventana alta pero angosta. Ahora solo se esconde con una ventana que ocupe más de un tercio del alto y más de la mitad del ancho.
+
+El código de la cortina entra al repositorio, en [`08-cortina/`](08-cortina/), con un script para compilarla en Arch y otro que comprueba, antes de prenderla, que el SystemUI instalado tenga todo lo que el módulo engancha.

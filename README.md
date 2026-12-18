@@ -4,7 +4,7 @@
 
 **Arch Linux on a phone, working side by side with Android.**
 
-Arch-Magic runs a full Arch Linux ARM system on a RedMagic 10 Pro and connects it to the rest of the device: the screen, voice, the GPU, the fan and Android apps. Everything runs on the phone. It began on a locked bootloader with temporary root; since December 15, 2026 the device is unlocked and runs Evolution X with permanent root. Both paths are documented.
+Arch-Magic runs a full Arch Linux ARM system on a RedMagic 10 Pro and connects it to the rest of the device: the screen, voice, the GPU, the fan, Android apps and the system interface itself. Everything runs on the phone. It began on a locked bootloader with temporary root; since December 15, 2026 the device is unlocked and runs Evolution X with permanent root. Both paths are documented.
 
 ![Arch Linux ARM on the RedMagic 10 Pro](capturas/fastfetch.jpg)
 
@@ -21,7 +21,8 @@ A flagship phone has CPU, memory and GPU to spare, and Android only lets you use
 - **An agent that operates the device.** Claude Code runs natively in Arch, reads the Android screen as text and performs precise gestures. It opens no network ports: it listens on a socket that only accepts root, ADB and the Arch user.
 - **Voice control.** The physical slider opens the microphone. Closing it sends the request to Arch, and the answer is spoken aloud.
 - **GPU access from Linux.** Vulkan and OpenGL through Mesa's open-source drivers, also used to run neural networks.
-- **Hardware from the console.** Fan, temperatures and physical inputs.
+- **Hardware from the console.** Fan, temperatures and physical inputs. A KernelSU module also runs the fan on its own, following the skin and CPU temperatures.
+- **Android's interface, changed from the inside.** A notification shade drawn inside SystemUI, a status bar that shows the time and notifications as text, neon icons and home screen widgets, all made from Arch. Nothing is flashed: they are KernelSU and LSPosed modules, overlays applied at runtime and regular apps.
 
 ## Measured results
 
@@ -49,6 +50,7 @@ Two published apps came out of this setup: [RM-VidCamPro](https://github.com/gau
 │ Accessibility service (Manos)     │◄────►│ Claude Code                           │
 │ Microphone and speaker (Asistente)│ sock │ Slider and voice daemon               │
 │ Local ADB, closed to the network  │      │ Mesa: Turnip (Vulkan), Zink (OpenGL)  │
+│ SystemUI with an LSPosed module   │      │ Java, aapt2 and d8: APKs and modules  │
 └─────────────────┬─────────────────┘      └───────────────────┬───────────────────┘
                   └──────── Android kernel 6.6 (GKI) ──────────┘
 ```
@@ -59,6 +61,22 @@ On a locked device the original path still works: temporary root from [GhostLock
 
 The code for Manos and the voice assistant is not in this repository yet.
 
+## Android's interface
+
+Since December 15, 2026, part of Android's own interface is also made from Arch. Nothing is flashed and no system app is replaced: an LSPosed module runs inside SystemUI, KernelSU modules add overlays and services, and the rest are regular apps. All of it is written, built and installed on the phone.
+
+<p align="center"><img src="capturas/cortina-neon.jpg" width="260" alt="Notification shade with the neon background, fluorescent tiles and the scrolling ribbon"> <img src="capturas/inicio-neon.jpg" width="260" alt="Home screen with the neon icons and the status bar pill"><br><sub>The notification shade (December 18) and the home screen with the neon icons (December 15)</sub></p>
+
+- **Notification shade** ([`08-cortina/`](08-cortina/)). An LSPosed module that changes Android's shade from inside SystemUI: a black background with a fluorescent band that moves diagonally and changes color, quick settings tiles in fluorescent colors, and a scrolling ribbon with the day, a phrase, the battery and the next alarm. It also hides the status bar, which the pill replaces. The background is animated only while the shade is visible, at about 72 frames per second; closed, it draws nothing. Each part can be turned off without a reboot.
+- **Status bar pill** (Manos). Replaces the clock and the notification icons with a colored pill: the time, a stamp that rotates through the system status (VPN, Bluetooth, signal, Wi-Fi, battery, sound, alarm, temperature) and the newest notification of each app, one at a time, in that app's color. Next to it, a band with one block per active state: microphone, camera, a call with its timer, screen recording and ongoing notifications. It hides when the shade opens and on the lock screen; since December 18 it stays in place when the volume panel appears.
+- **Neon icons.** 74 icons drawn with Python and Pillow. The Pixel launcher doesn't use icon packs, so each app's own icon is replaced: 49 apps through fabricated overlays applied at runtime, without a reboot, and 15 through a KernelSU module with static overlays. 7 apps keep their original icon, because of split APKs or obfuscated resources.
+- **Fan by temperature.** A KernelSU module reads the skin and CPU temperatures and sets the fan level: level 2 from 40 °C of skin temperature and level 5 from 44 °C; levels 3 and 5 when the CPU reaches 75 and 85 °C. Under load it checks every 5 s, at rest every 60 s, without waking the phone. A quick settings tile switches between automatic, on and off.
+- **Widgets** ([`06-launcher/`](06-launcher/)). Temperatures and network speed, and shortcuts that run Termux scripts, in the colors of combination 141 from Sanzo Wada's *A Dictionary of Color Combinations*.
+
+<p align="center"><img src="capturas/pastilla.png" width="600" alt="Two test states of the status bar pill"><br><sub>The pill in two test states: the time with the stamp, the newest notification (here the battery) and the band with an ongoing notification, a call, a recording, the camera and the microphone</sub></p>
+
+Of all this, only the shade's code is in this repository so far.
+
 ## Roadmap
 
 The next stage is Arch taking over the whole screen, with its own systemd, on a kernel built for this device. Steps 1 and 2 were completed on December 15, 2026. The plan:
@@ -67,8 +85,8 @@ The next stage is Arch taking over the whole screen, with its own systemd, on a 
 |---|---|
 | 1. Unlock (done) | A full backup stored off the phone, then the bootloader. Done from RedMagicOS 10.0.9 with ZTE Family Toolbox 1.3.4 |
 | 2. New base (done) | Stock firmware 11.0.4, then Evolution X (Android 17). Arch restored from the backup. Calls, data, camera and fingerprint are being checked in daily use |
-| 3. Custom kernel | Build the published kernel unmodified, boot it, and only then change it. It already builds on a PC with no differences against the stock modules; it has not been booted yet |
-| 4. Full-screen Arch | A GPU-accelerated desktop and systemd; Android stays one reboot away |
+| 3. Custom kernel | Build the published kernel unmodified, boot it, and only then change it. It already builds on a PC with no differences against the stock modules, and the stock boot images of both slots (boot, init_boot, vendor_boot, dtbo, vbmeta) are backed up off the phone. It has not been booted yet |
+| 4. Full-screen Arch | A GPU-accelerated desktop and systemd; Android stays one reboot away. An Arch Linux ARM image with KDE Plasma 6.8 is ready for devnotcc's [nx789j-linux](https://github.com/devnotcc/nx789j-linux), which boots it from a file in `/data` without touching any partition. It was built and tested on a PC, where systemd reaches the multi-user target in a virtual machine; the Plasma session can only be tested on the phone. It has not been installed on the phone yet |
 | 5. Android apps inside Arch | [Waydroid](https://waydro.id), which runs Android in a container |
 
 The path opened in November 2026 with [devnotcc](https://github.com/devnotcc)'s work for this same model: [Evolution X](https://github.com/devnotcc/nx789j-evox), the [kernel source](https://github.com/devnotcc/android_kernel_nubia_nx789j) and a [Debian with KDE](https://github.com/devnotcc/nx789j-linux) that runs full screen on the Android kernel.
@@ -81,15 +99,20 @@ Open questions:
 
 ## Status
 
-As of December 15, 2026.
+As of December 18, 2026.
 
 | Component | Status |
 |---|---|
 | Arch in a chroot and Claude Code ([`03-chroot/`](03-chroot/)) | Daily use |
 | Unlocked bootloader, Evolution X and KernelSU Next | Daily use since December 15 |
 | Temporary root on a locked device, modem backup and debloat ([`02-root/`](02-root/), [`01-debloat/`](01-debloat/)) | Used until December 14; still valid for locked devices |
-| Local ADB closed to the network, fan and slider ([`04-input/`](04-input/)) | Daily use |
+| Local ADB closed to the network and slider ([`04-input/`](04-input/)) | Daily use |
 | Screen reading and control (Manos) | Daily use |
+| Status bar pill (Manos) | Daily use since December 15 |
+| Notification shade, LSPosed module ([`08-cortina/`](08-cortina/)) | Daily use since December 16 |
+| Neon icons (overlays and a KernelSU module) | Daily use since December 15 |
+| Fan by temperature (KernelSU module) | Daily use since December 15 |
+| Temperature and shortcut widgets ([`06-launcher/`](06-launcher/)) | Daily use |
 | Voice assistant ([`05-voice/`](05-voice/)) | Daily use |
 | Building Android apps from Arch | Working |
 | Vulkan, OpenGL and Real-ESRGAN on the GPU ([`07-gpu/`](07-gpu/)) | Working |
@@ -98,8 +121,8 @@ As of December 15, 2026.
 | Arch without root, using proot | Written; untested on this device |
 | `sudo` with fingerprint | Tested on a PC; on hold |
 | Shoulder triggers | On hold: they send no events outside game mode |
-| Custom kernel | Builds; not booted yet |
-| Full-screen Arch | Next stage |
+| Custom kernel | Builds; stock boot images backed up; not booted yet |
+| Full-screen Arch | Image built and tested on a PC; not installed on the phone |
 
 ## Risks and limits
 
@@ -107,6 +130,7 @@ As of December 15, 2026.
 - **Root lasts until reboot (locked path).** Mounts and services have to be set up again afterwards; here a shortcut does it.
 - **Anti-rollback fuses (unlocked path).** From RedMagicOS 11.0.14 and the Android 17 firmware onwards, never flash the boot-chain partitions (xbl, tz, abl, hyp, uefi, aop, devcfg, keymaster): they burn eFuses permanently. Never touch persist, modemst, fsg or metadata, and block official OTA updates. System partitions can be updated on their own.
 - **ADB becomes root.** The port must be closed to the network with the [lock script](04-input/#el-candado-del-5555).
+- **Modules inside SystemUI.** The shade module runs inside the system interface, so a fault there can make it crash again and again. It can be switched off live or with a system property, and KernelSU's safe mode starts with every module off. If Android offers a factory reset after repeated crashes, choose Try again: see [`08-cortina/`](08-cortina/#si-algo-sale-mal).
 - **Heat.** While compiling, the two fast cores reach 104 °C within seconds. The build scripts leave them out and pause at 70 °C.
 - **Unlocking is a different level of risk.** It wipes the phone, voids the warranty and can leave it unusable or without an IMEI.
 
@@ -127,7 +151,7 @@ Before starting, read the [full precautions (Spanish)](INSTALACION.md#antes-de-e
 - [GhostLock](https://github.com/YuKongA/ghostlock-app) and [KernelSU](https://kernelsu.org): temporary root
 - **SYXZ**, author of ZTE Family Toolbox, and **AdaUnlocked**, for the [unlock guide on XDA](https://xdaforums.com/t/red-magic-11-pro-guide-bootloader-unlock-free-also-support-rm10-pad3pro-z70u-z80u-unlock-zte-family-toolbox.4780930/)
 - [RedMagic 10 Pro thread on XDA](https://xdaforums.com/t/redmagic-10-pro.4711211/) and the [RedMagic wiki](https://mkonic.github.io/redmagic-wiki/rm10pro/overview)
-- [devnotcc](https://github.com/devnotcc): Evolution X, the kernel and Debian for the NX789J, the 11.0.4 firmware package, and advice on the unlock order
+- [devnotcc](https://github.com/devnotcc): Evolution X, the kernel and Debian for the NX789J, the 11.0.4 firmware package, and advice on the unlock order. The full-screen Arch image builds on the nx789j-linux launcher, its services and its Mesa patches
 - **Hammad Yasin** ([HammadY2346](https://github.com/HammadY2346)), who runs the RedMagic 10 Pro Telegram group: the Toolbox 1.3.4 release, the unlock guide, the anti-rollback rules and [ZeroARB Toolkit](https://github.com/HammadY2346/ZeroARB-Toolkit)
 - The RedMagic 10 Pro Telegram community, for answering questions in real time
 - [KernelSU Next](https://github.com/KernelSU-Next/KernelSU-Next): permanent root
@@ -135,6 +159,8 @@ Before starting, read the [full precautions (Spanish)](INSTALACION.md#antes-de-e
 - [Termux](https://termux.dev) and [Termux:X11](https://github.com/termux/termux-x11)
 - [Mesa](https://mesa3d.org): Turnip and Zink
 - [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan) and [ncnn](https://github.com/Tencent/ncnn)
+- [NeoZygisk](https://github.com/JingMatrix/NeoZygisk), [Vector](https://github.com/JingMatrix/Vector) (JingMatrix's LSPosed) and the [Xposed API](https://api.xposed.info): the base of the shade module
+- *A Dictionary of Color Combinations*, by Sanzo Wada: the colors of the widgets
 - [Unexpected Keyboard](https://github.com/Julow/Unexpected-Keyboard), [FUTO Voice Input](https://voiceinput.futo.org) and [Lawnchair](https://lawnchair.app)
 
 ## License

@@ -98,6 +98,8 @@ Nunca restaures el módem en otro teléfono: el IMEI es de este y ponerlo en otr
 
 ## Camino 2 — Unlock
 
+> En este teléfono, este camino se hizo en la noche del 14 al 15 de diciembre de 2026: ZTE Family Toolbox 1.3.4 (el original en chino) desde RedMagicOS 10.0.9, después el firmware 11.0.4 y arriba Evolution X, que trae KernelSU Next en el kernel. Lo de abajo se escribió antes; el orden real y los respaldos están en la [bitácora](../BITACORA.md#día-62-1512).
+
 ### Lo que se pierde
 
 - **El lector de huellas.** En todo el RM10, al desbloquear, Android empieza a decir *"Fingerprint hardware missing"*. El sensor está bien; es la ROM que lo bloquea a propósito. En el RM11 hay un arreglo (Opción 18 del toolbox), pero **en el RM10 no hay ninguno publicado**. Con unlock, el `sudo` con huella de [`03-chroot/`](../03-chroot/#huella-digital-para-sudo) cae siempre a la contraseña.

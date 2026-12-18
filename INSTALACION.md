@@ -4,7 +4,7 @@ Pasos para repetirlo en un RedMagic 10 Pro (NX789J). Qué es el proyecto y en qu
 
 ## Antes de empezar
 
-- Lo que se hizo en este teléfono no escribe ninguna partición. El riesgo grande está en el desbloqueo del bootloader, que acá no se hizo.
+- El camino con el bootloader bloqueado no escribe ninguna partición. El riesgo grande está en el desbloqueo, que en este teléfono se hizo en la noche del 14 al 15 de diciembre de 2026: el orden y los respaldos están en la [bitácora](BITACORA.md#día-62-1512).
 - **Con el bootloader bloqueado, una partición modificada deja el teléfono sin arrancar.** Nunca toques «Instalar» en KernelSU ni uses Magisk: ver las reglas en [`02-root/`](02-root/#camino-1--ghostlock-root-temporal-sin-desbloquear).
 - **No actualices el firmware.** El actualizador (`com.zte.zdm`) se desactiva por `adb`, sin entrar a la pantalla de actualizaciones: ver [`02-root/`](02-root/#paso-0--frenar-las-actualizaciones-hoy).
 - **Cerrá el puerto de ADB a la red** antes de abrirlo: con este root, quien entra por ADB es root. Ver el [candado](04-input/#el-candado-del-5555).
@@ -13,7 +13,7 @@ Pasos para repetirlo en un RedMagic 10 Pro (NX789J). Qué es el proyecto y en qu
 
 Sobre el desbloqueo, por si alguien va por ese camino:
 
-- Borra todo el teléfono, anula la garantía y puede **apagar el lector de huellas**: con el sistema de fábrica, en el RM10 Android deja de verlo. El autor de Evolution X dice que en su ROM anda; acá no está probado.
+- Borra todo el teléfono, anula la garantía y puede **apagar el lector de huellas**: con el sistema de fábrica, en el RM10 Android deja de verlo. El autor de Evolution X dice que en su ROM anda; acá se está comprobando en el uso diario.
 - Las apps de banco y pagos revisan el estado del bootloader y dejan de andar.
 - En el 10 Pro, ZTE deshabilitó `fastboot flashing unlock`. El único método conocido usa el modo EDL (9008) con ZTE Family Toolbox, y un error en EDL puede dejar el teléfono inutilizable.
 - **Respaldá el módem antes de flashear.** Las particiones con el IMEI son únicas de cada teléfono: si un flasheo las pisa, no hay señal nunca más. Ver [`02-root/`](02-root/#respaldo-obligatorio-antes-de-flashear).
@@ -32,6 +32,7 @@ Sobre el desbloqueo, por si alguien va por ese camino:
 | 5 | [`05-voice/`](05-voice/) | Asistente de voz |
 | 6 | [`06-launcher/`](06-launcher/) | Pantalla de inicio y widgets |
 | 7 | [`07-gpu/`](07-gpu/) | La GPU desde Arch |
+| 8 | [`08-cortina/`](08-cortina/) | La cortina de notificaciones, como módulo de LSPosed (necesita root permanente) |
 | — | [`termux/`](termux/) | Cómo está configurado Termux |
 | — | [`sway/`](sway/) | Sway con modo móvil y escritorio (sin probar en el teléfono) |
 
@@ -58,8 +59,8 @@ Lo que maneja el ventilador y el rendimiento no se saca. Detalles en [`01-debloa
 
 Hay dos caminos, los dos en [`02-root/`](02-root/):
 
-- **GhostLock**, el que se usó acá: root temporal sin desbloquear ni flashear nada. Se repite después de cada reinicio y depende de que el kernel exacto esté soportado.
-- **Unlock**: root permanente con ZTE Family Toolbox (Windows, modo EDL). Borra todo. No se hizo en este teléfono.
+- **GhostLock**, el que se usó acá hasta el 14 de diciembre de 2026: root temporal sin desbloquear ni flashear nada. Se repite después de cada reinicio y depende de que el kernel exacto esté soportado.
+- **Unlock**: root permanente. El bootloader se desbloquea con ZTE Family Toolbox (Windows, modo EDL) y se borra todo. En este teléfono se hizo en la noche del 14 al 15 de diciembre de 2026, desde la 10.0.9, y después fueron el firmware 11.0.4 y Evolution X, que trae KernelSU Next en el kernel: ver la [bitácora](BITACORA.md#día-62-1512).
 
 Con cualquiera de los dos, lo primero es `respaldo-efs.sh`: copia el módem (IMEI y señal) y el arranque de fábrica, y solo lee.
 
@@ -102,7 +103,9 @@ Lo que mandan las entradas físicas del NX789J (`adb shell getevent -lt`):
 | Slider | `gpio-keys_nubia` | `EV_SW SW_PEN_INSERTED` (1 afuera, 0 adentro) |
 | Gatillos | `nubia_tgk_aw_sar0_ch0` / `sar1` | Nada fuera del modo juego: son capacitivos |
 
-De fábrica, el slider abre el Game Space y te saca de la app en la que estés. Se apaga con dos comandos por ADB, sin root: ver [`04-input/`](04-input/#el-slider). El ventilador se maneja con [`ventilador.sh`](04-input/ventilador.sh), que tiene un modo automático por temperatura.
+Con RedMagicOS, el slider abre el Game Space y te saca de la app en la que estés. Se apaga con dos comandos por ADB, sin root: ver [`04-input/`](04-input/#el-slider). En Evolution X no hay Game Space y la acción del slider la elige la app de ajustes de la ROM.
+
+El ventilador, con RedMagicOS, se maneja con [`ventilador.sh`](04-input/ventilador.sh), que tiene un modo automático por temperatura. En Evolution X lo maneja un módulo de KernelSU, según la temperatura de la piel y del procesador: ver [`04-input/`](04-input/#en-evolution-x-un-módulo-de-kernelsu).
 
 ### Etapa 5 — Asistente de voz
 
@@ -115,7 +118,7 @@ Una app chica en Android hace de oído y de voz, y un vigía en Arch lee el slid
 
 ### Etapa 6 — Pantalla de inicio
 
-El plan era un launcher propio y no se empezó. El inicio es Lawnchair, con un widget propio de temperaturas y tres atajos de Termux: rehacer todo después de reiniciar, reiniciar el asistente y abrir Claude Code. Detalles en [`06-launcher/`](06-launcher/).
+El plan era un launcher propio y no se empezó. Con Evolution X el inicio es el launcher de Pixel que trae la ROM (antes era Lawnchair), con íconos neón y dos widgets propios: uno de temperaturas y otro con tres atajos a scripts de Termux, para rehacer todo después de reiniciar, reiniciar el asistente y abrir Claude Code. Detalles en [`06-launcher/`](06-launcher/).
 
 ### Etapa 7 — GPU
 
@@ -127,3 +130,15 @@ Android tiene su driver de la GPU, pero está hecho para la libc de Android y Ar
 ```
 
 Detalles y resultados en [`07-gpu/`](07-gpu/).
+
+### Etapa 8 — Cortina
+
+Un módulo de LSPosed que cambia la cortina de notificaciones desde adentro del SystemUI. Necesita root permanente, NeoZygisk y Vector. Se compila en Arch y, antes de prenderlo, `verificar.sh` comprueba que el SystemUI instalado tenga todo lo que el módulo engancha:
+
+```bash
+cd 08-cortina
+./compilar.sh     # con JAVA_HOME, AAPT2, ANDROID_JAR, D8_JAR y APKSIGNER_JAR
+./verificar.sh    # tiene que decir «17 bien, 0 faltan»
+```
+
+Cómo instalarlo, cómo apagarlo en vivo y qué hacer si algo sale mal: [`08-cortina/`](08-cortina/).
