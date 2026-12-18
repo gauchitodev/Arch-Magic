@@ -53,7 +53,7 @@ De acá salieron dos apps publicadas: [RM-VidCamPro](https://github.com/gauchito
                   └──────── kernel de Android 6.6 (GKI) ───────┘
 ```
 
-Arch vive en un chroot sobre el kernel de Android. En este equipo ahora corre sobre [Evolution X](https://github.com/devnotcc/nx789j-evox), con el root de KernelSU Next que trae el kernel de la ROM, así que ya no hay que rehacer los montajes después de cada reinicio. Android conserva sus apps y datos.
+Arch vive en un chroot sobre el kernel de Android. En este equipo ahora corre sobre [Evolution X](https://github.com/devnotcc/nx789j-evox), con el root de KernelSU Next que trae el kernel de la ROM, así que el root sobrevive a los reinicios. Los montajes no: se rehacen al entrar (lo hace `arch`). Android conserva sus apps y datos.
 
 En un equipo bloqueado sigue sirviendo el camino original: root temporal con [GhostLock](02-root/#camino-1--ghostlock-root-temporal-sin-desbloquear), con el bootloader bloqueado, el arranque verificado y el lector de huellas andando.
 

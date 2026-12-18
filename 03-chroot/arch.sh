@@ -45,6 +45,11 @@ REPO_ARCH="/opt/arch-magic"
 
 TERMUX="/data/data/com.termux/files"
 TERMUX_BIN="$TERMUX/usr/bin"
+# El mount de Android (toybox) no entiende --make-rprivate ni --make-rslave:
+# responde "bad /etc/fstab" y no hace nada. Para eso va el de util-linux, que
+# en Termux viene en el paquete mount-utils. Los demás montajes, con el de Android.
+MOUNT_ANDROID=/system/bin/mount
+MOUNT_UL="$TERMUX_BIN/mount"
 # El su de verdad. KernelSU (y GhostLock) atrapan esta ruta aunque el archivo no
 # exista, y Magisk también la usa; el `su` de Termux no la encuentra.
 SU="${SU:-/system/bin/su}"
@@ -91,11 +96,18 @@ como_root() {
 
 montado() { grep -q " $1 " /proc/mounts; }
 
+# ¿El montaje está compartido (shared) con el resto del sistema? Lo dice
+# /proc/self/mountinfo, en los campos opcionales que van antes del "-".
+# Con grep, que Android trae: si faltara la herramienta, que no diga "no".
+compartido() {
+  grep -qE "^([^ ]+ ){4}$1 [^ ]+( [^ -][^ ]*)* shared:" /proc/self/mountinfo
+}
+
 montar() {
   local destino="$1"; shift
   montado "$destino" && return
   mkdir -p "$destino"
-  mount "$@" "$destino"
+  "$MOUNT_ANDROID" "$@" "$destino" || morir "No pude montar $destino."
 }
 
 # --- Comandos ----------------------------------------------------------------
@@ -121,20 +133,34 @@ instalar() {
 
 montar_todo() {
   [ -x "$ARCH_RAIZ/usr/bin/pacman" ] || morir "No hay Arch en $ARCH_RAIZ. Corré ./arch.sh instalar"
+  [ -x "$MOUNT_UL" ] || morir "Falta el mount de util-linux. En Termux: pkg install mount-utils"
 
   # Android monta /data con nosuid y nodev: sin esto sudo no funciona.
-  mount -o remount,dev,suid /data
+  "$MOUNT_ANDROID" -o remount,dev,suid /data || morir "No pude remontar /data."
 
   # La raíz montada sobre sí misma: pacman revisa el espacio libre buscando el
   # punto de montaje de /, y sin esto no lo encuentra (lo mismo hace arch-chroot).
-  montado "$ARCH_RAIZ" || mount --bind "$ARCH_RAIZ" "$ARCH_RAIZ"
+  # Privada: si no, cada montaje de adentro se refleja en /data y aparece dos
+  # veces en /proc/mounts.
+  if ! montado "$ARCH_RAIZ"; then
+    "$MOUNT_ANDROID" --bind "$ARCH_RAIZ" "$ARCH_RAIZ" || morir "No pude montar $ARCH_RAIZ."
+    "$MOUNT_UL" --make-rprivate "$ARCH_RAIZ" || morir "No pude hacer privado $ARCH_RAIZ."
+  fi
 
   montar "$ARCH_RAIZ/proc"     -t proc proc
   montar "$ARCH_RAIZ/sys"      -t sysfs sysfs
-  montar "$ARCH_RAIZ/dev"      --bind /dev
-  # Las mismas terminales que Termux: si no, la consola en la que entraste no
-  # existiría adentro de Arch.
-  montar "$ARCH_RAIZ/dev/pts"  --bind /dev/pts
+  # /dev con todo lo que tiene montado adentro (/dev/pts incluido: las mismas
+  # terminales que Termux). Esclavo: ve lo que monta Android, pero lo que se
+  # monte o desmonte de este lado no vuelve a Android. Compartido, el /dev/pts
+  # de Arch tapaba el de Android y Termux no abría ("Cannot open /dev/ptmx").
+  if ! montado "$ARCH_RAIZ/dev"; then
+    mkdir -p "$ARCH_RAIZ/dev"
+    "$MOUNT_UL" --rbind /dev "$ARCH_RAIZ/dev" || morir "No pude montar $ARCH_RAIZ/dev."
+  fi
+  "$MOUNT_UL" --make-rslave "$ARCH_RAIZ/dev" || true
+  if compartido "$ARCH_RAIZ/dev"; then
+    morir "$ARCH_RAIZ/dev quedó compartido con Android. No lo desmontes a mano (se llevaría el /dev/pts de Android): reiniciá el teléfono."
+  fi
   # Android no tiene /dev/shm. Se crea en el /dev de Android (que vive en RAM y
   # se borra al reiniciar), así que no deja rastros.
   montar "$ARCH_RAIZ/dev/shm"  -t tmpfs tmpfs -o mode=1777
@@ -282,7 +308,6 @@ desmontar() {
     "$ARCH_RAIZ/tmp/.X11-unix"
     "$ARCH_RAIZ/tmp"
     "$ARCH_RAIZ/dev/shm"
-    "$ARCH_RAIZ/dev/pts"
     "$ARCH_RAIZ/dev"
     "$ARCH_RAIZ/sys"
     "$ARCH_RAIZ/proc"
@@ -291,6 +316,11 @@ desmontar() {
   local d
   for d in "${destinos[@]}"; do
     montado "$d" || continue
+    # Un /dev compartido no se toca: el desmontaje llegaría a Android.
+    if [ "$d" = "$ARCH_RAIZ/dev" ] && compartido "$d"; then
+      avisar "$d está compartido con Android: no lo desmonto. Se va al reiniciar."
+      continue
+    fi
     umount "$d" 2>/dev/null || {
       avisar "$d está ocupado, lo desmonto en diferido."
       # Si ni así se puede, avisar y seguir con el resto: cortar acá dejaría

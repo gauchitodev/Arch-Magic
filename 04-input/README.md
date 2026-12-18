@@ -26,7 +26,7 @@ C=~/Arch-Magic/04-input/candado-5555.sh
 /system/bin/su -c "sh $C sacar"   # sacar
 ```
 
-Va **antes** de abrir el puerto, y se pierde al reiniciar, igual que el root. El `10483` del script es el UID de Termux en este teléfono: `id -u` en Termux te dice el tuyo.
+Va **antes** de abrir el puerto, y se pierde al reiniciar, igual que el root. El UID de Termux lo saca solo, del dueño de su carpeta: cambia cada vez que se reinstala Termux o la ROM.
 
 ## Lo que encontramos en el NX789J
 

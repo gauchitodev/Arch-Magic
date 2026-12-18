@@ -9,7 +9,7 @@ Arch Linux ARM corriendo sobre el kernel de Android, casi nativo y con acceso re
 Desde Termux, como usuario normal (el script pide root solo):
 
 ```bash
-pkg install curl tar
+pkg install curl tar mount-utils
 cd ~/Arch-Magic/03-chroot
 
 ./arch.sh instalar      # descarga Arch Linux ARM (~600 MB) y lo descomprime
@@ -75,7 +75,7 @@ ARCH_USUARIO=franco ./arch.sh configurar
 | Adentro de Arch | Viene de | Para qué |
 |---|---|---|
 | `/proc`, `/sys` | kernel | Lo básico de cualquier Linux |
-| `/dev`, `/dev/pts` | Android | Dispositivos y terminales (las mismas que Termux) |
+| `/dev`, con `/dev/pts` adentro | Android | Dispositivos y terminales (las mismas que Termux). Montado con `rbind` y `make-rslave`: lo que pase de este lado no vuelve a Android |
 | `/dev/shm`, `/tmp` | RAM | Temporales; se borran al desmontar |
 | `/tmp/.X11-unix` | Termux:X11 | Que Sway pueda dibujar en `DISPLAY=:0` |
 | `/mnt/android` | `/sdcard/Arch-Magic` | **La única** carpeta compartida con Android |
@@ -93,6 +93,9 @@ El resto de `/sdcard` y las particiones de Android **no se ven** desde Arch. Es 
 - **La imagen trae kernel, firmware y mkinitcpio** para placas como la Raspberry. En Android no sirven: `configurar` los saca antes de actualizar (1,3 GB menos).
 - **No hay `/etc/resolv.conf`**: Android resuelve DNS por otro lado. Se escribe uno con 1.1.1.1 y 8.8.8.8.
 - **Red restringida por grupo**: el kernel de Android solo deja usar internet a los grupos `aid_inet` (3003) y `aid_net_raw` (3004). Se crean en Arch y se agregan root, tu usuario y `alpm`, que es con el que pacman descarga.
+- **El `mount` de Android no entiende `--make-rprivate` ni `--make-rslave`**: es el de toybox, contesta `bad /etc/fstab` y no hace nada. El script usa para eso el de util-linux (`pkg install mount-utils`) y corta si falla. Sin esos dos pasos, el `/dev` de Arch queda compartido con el de Android: su `/dev/pts` tapa el de Android y Termux no abre más (`Cannot open /dev/ptmx`). Si `/dev` quedó compartido, **no lo desmontes a mano**: se llevaría las terminales de Android. Reiniciá.
+- **El `su` de KernelSU Next le pasa al script el `PATH` de Termux**, que no tiene `/system/bin`: el script llama a `mount` por su ruta completa.
+- **Los montajes se pierden al reiniciar**, aunque el root sea permanente. Nada los rehace solo: se montan al entrar.
 - **Los montajes se pierden entre sesiones de su**: el script usa `su --mount-master` (Magisk y KernelSU) para que queden en el espacio de nombres global.
 
 ## Lo que el kernel de Android no trae

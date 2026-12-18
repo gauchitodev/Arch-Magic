@@ -53,7 +53,7 @@ Two published apps came out of this setup: [RM-VidCamPro](https://github.com/gau
                   └──────── Android kernel 6.6 (GKI) ──────────┘
 ```
 
-Arch lives in a chroot on top of the Android kernel. On this device it now runs on [Evolution X](https://github.com/devnotcc/nx789j-evox) with root from KernelSU Next, built into the ROM's kernel, so mounts no longer have to be set up again after every reboot. Android keeps its apps and data.
+Arch lives in a chroot on top of the Android kernel. On this device it now runs on [Evolution X](https://github.com/devnotcc/nx789j-evox) with root from KernelSU Next, built into the ROM's kernel, so root survives reboots. The mounts don't: they are set up again on each entry (`arch` does it). Android keeps its apps and data.
 
 On a locked device the original path still works: temporary root from [GhostLock](02-root/#camino-1--ghostlock-root-temporal-sin-desbloquear), with the bootloader locked, verified boot on and the fingerprint reader working.
 

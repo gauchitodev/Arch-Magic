@@ -167,3 +167,17 @@ Nadie había publicado un desbloqueo desde RedMagicOS 10.0.9, pero en el grupo d
 Después de restaurar Arch apareció un tropiezo: Termux no abría («Cannot open /dev/ptmx»). El script que monta el chroot compartía /dev y el /dev/pts de Arch tapaba el de Android. Se arregló montando /dev con `rbind` y `make-rslave`, sin el bind aparte de /dev/pts.
 
 Para actualizar en el futuro, Hammad dejó la regla clave: desde la 11.0.14 y el firmware de Android 17, nunca grabar las particiones de arranque (xbl, tz, abl y compañía), porque queman fusibles anti-rollback para siempre. Se actualiza solo el sistema, con su ZeroARB Toolkit o a mano.
+
+## Día 63 (16/12)
+
+Primer reinicio con la ROM nueva, y Arch arrancó a medias: sin `/proc` ni `/dev`, `/dev/null: Permission denied` y Claude Code sin encontrar la carpeta del usuario, que estaba bien. El root de KernelSU Next sobrevive al reinicio; los montajes no, y el atajo que los rehace fallaba sin que se viera.
+
+Eran tres cosas juntas:
+
+- El `su` de KernelSU Next le pasa al script el `PATH` de Termux, sin `/system/bin`: todos los `mount` daban «not found». El atajo mandaba la salida a `/dev/null` y entraba al chroot igual.
+- El `mount` de Android es el de toybox y no entiende `--make-rprivate` ni `--make-rslave`. El arreglo del día 62 fallaba en silencio desde el principio: `/dev` seguía compartido con Android, que es justamente lo que había tirado abajo Termux.
+- Sin `make-rprivate`, cada montaje del chroot aparecía dos veces en `/proc/mounts`.
+
+Arreglo: el `mount` de util-linux de Termux (`pkg install mount-utils`) para esos dos pasos, rutas completas para el de Android, y el script corta con un mensaje si algo falla en vez de entrar a un Arch a medio montar. Si `/dev` queda compartido, el script ya no lo desmonta: un `umount` ahí se lleva las terminales de Android. Se sale reiniciando.
+
+También: el candado del 5555 tenía fijo el número de usuario de Termux, que cambió al reinstalar. Ahora lo lee del sistema.
