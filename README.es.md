@@ -8,7 +8,7 @@ Arch-Magic pone un Arch Linux ARM completo en un RedMagic 10 Pro y lo conecta co
 
 ![Arch Linux ARM en el RedMagic 10 Pro](capturas/fastfetch.jpg)
 
-El proyecto empezó en octubre de 2026 como un experimento: ver hasta dónde llegaba Linux en un teléfono. En dos meses pasó a usarse todos los días para programar, compilar y manejar el propio equipo. El objetivo ahora es [Arch en pantalla completa, con kernel propio](#hoja-de-ruta).
+El proyecto empezó en octubre de 2026 como un experimento: ver hasta dónde llegaba Linux en un teléfono. En dos meses pasó a usarse todos los días para programar, compilar y manejar el propio equipo. Desde el 27 de diciembre además [arranca en pantalla completa](#hoja-de-ruta), con su propio systemd y un escritorio KDE Plasma, sobre un kernel compilado para este equipo.
 
 [Instalación](INSTALACION.md) · [Hoja de ruta](#hoja-de-ruta) · [Estado](#estado) · [Riesgos y límites](#riesgos-y-límites) · [Bitácora](BITACORA.md)
 
@@ -79,15 +79,17 @@ De todo esto, por ahora solo el código de la cortina está en este repositorio.
 
 ## Hoja de ruta
 
-La etapa siguiente es que Arch ocupe toda la pantalla, con su propio systemd, sobre un kernel compilado para este equipo. Los pasos 1 y 2 quedaron hechos el 15 de diciembre de 2026. El plan:
+La etapa actual es que Arch ocupe toda la pantalla, con su propio systemd, sobre un kernel compilado para este equipo. El escritorio arrancó en el teléfono el 27 de diciembre de 2026; falta dejarlo bien para el uso diario. El plan:
 
 | Paso | Qué incluye |
 |---|---|
 | 1. Desbloqueo (hecho) | Respaldo completo guardado fuera del teléfono, y después el bootloader. Se hizo desde RedMagicOS 10.0.9 con ZTE Family Toolbox 1.3.4 |
 | 2. Base nueva (hecho) | Firmware original 11.0.4 y después Evolution X (Android 17). Arch restaurado desde el respaldo. Llamadas, datos, cámara y huella se están comprobando en el uso diario |
-| 3. Kernel propio | Compilar el kernel publicado sin cambios, arrancar con él y recién después modificarlo. Ya compila en una PC, sin diferencias con los módulos de fábrica, y las imágenes de arranque de fábrica de las dos ranuras (boot, init_boot, vendor_boot, dtbo, vbmeta) están respaldadas fuera del teléfono. Todavía no arrancó en el teléfono |
-| 4. Arch en pantalla completa | Escritorio con GPU y systemd; Android queda a un reinicio. Hay lista una imagen de Arch Linux ARM con KDE Plasma 6.8 para el [nx789j-linux](https://github.com/devnotcc/nx789j-linux) de devnotcc, que la arranca desde un archivo en `/data` sin tocar ninguna partición. Se armó y se probó en una PC, donde systemd llega al modo multiusuario en una máquina virtual; la sesión de Plasma solo se puede probar en el teléfono. Todavía no se instaló en el teléfono |
-| 5. Apps de Android en Arch | [Waydroid](https://waydro.id), que corre Android en un contenedor |
+| 3. Kernel propio (hecho) | El kernel publicado, compilado en una PC sin cambios, corre en el teléfono desde el 18 de diciembre. Se graba por fastbootd, y las imágenes de arranque de fábrica de las dos ranuras (boot, init_boot, vendor_boot, dtbo, vbmeta) están respaldadas fuera del teléfono. Los cambios propios vienen después |
+| 4. Arch en pantalla completa (en curso) | Una imagen de Arch Linux ARM con KDE Plasma 6.8, que el [nx789j-linux](https://github.com/devnotcc/nx789j-linux) de devnotcc arranca desde un archivo en `/data` sin tocar ninguna partición. Android queda a un reinicio. Andan el escritorio, el Wi-Fi, SSH por Tailscale, Claude Code y la voz desde el slider. Los datos móviles todavía no conectan, no hay llamadas y el teléfono calienta mucho |
+| 5. Apps de Android en Arch (empezado) | [Waydroid](https://waydro.id), que corre Android en un contenedor. Abre aplicaciones, pero van lentas y los servicios de Google todavía no funcionan |
+
+<p align="center"><img src="capturas/plasma-acerca.jpg" width="300" alt="Preferencias de KDE, Acerca de este sistema: Arch Linux ARM, Plasma 6.8.4, kernel 6.6.92, Wayland, Adreno 830"><br><sub>Arch Linux ARM en pantalla completa en el teléfono (diciembre de 2026)</sub></p>
 
 El camino se abrió en noviembre de 2026 con el trabajo de [devnotcc](https://github.com/devnotcc) para este mismo modelo: [Evolution X](https://github.com/devnotcc/nx789j-evox), el [código del kernel](https://github.com/devnotcc/android_kernel_nubia_nx789j) y un [Debian con KDE](https://github.com/devnotcc/nx789j-linux) que usa la pantalla completa sobre el kernel de Android.
 
@@ -99,7 +101,7 @@ Puntos abiertos:
 
 ## Estado
 
-Al 18 de diciembre de 2026.
+Al 28 de diciembre de 2026.
 
 | Componente | Estado |
 |---|---|
@@ -121,8 +123,11 @@ Al 18 de diciembre de 2026.
 | Arch sin root, con proot | Escrito; sin probar en este equipo |
 | `sudo` con huella digital | Probado en PC; en pausa |
 | Gatillos de hombro | En pausa: no mandan eventos fuera del modo juego |
-| Kernel propio | Compila; arranque de fábrica respaldado; todavía no arrancó |
-| Arch en pantalla completa | Imagen armada y probada en una PC; sin instalar en el teléfono |
+| Kernel propio (compilado sin cambios) | En uso desde el 18 de diciembre |
+| Arch en pantalla completa con KDE Plasma | Arranca en el teléfono desde el 27 de diciembre; en ajuste |
+| Teclado en pantalla y modo mouse táctil, en pantalla completa | Escritos; en prueba en el teléfono |
+| Waydroid, en pantalla completa | Abre aplicaciones; lento y sin los servicios de Google |
+| Datos móviles, en pantalla completa | El chip se registra; todavía sin conexión de datos |
 
 ## Riesgos y límites
 

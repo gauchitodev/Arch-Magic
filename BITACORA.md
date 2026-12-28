@@ -209,3 +209,15 @@ La cortina pasa a la 0.2.1: el brillo que cruzaba de izquierda a derecha en cada
 La pastilla ya no se esconde cuando aparece el panel del volumen. Para saber si se abrió la cortina mira las ventanas del sistema, y el panel del volumen es una ventana alta pero angosta. Ahora solo se esconde con una ventana que ocupe más de un tercio del alto y más de la mitad del ancho.
 
 El código de la cortina entra al repositorio, en [`08-cortina/`](08-cortina/), con un script para compilarla en Arch y otro que comprueba, antes de prenderla, que el SystemUI instalado tenga todo lo que el módulo engancha.
+
+## Día 74 (27/12)
+
+Arch arrancó en pantalla completa en el teléfono. Los primeros intentos quedaban en el logo: KWin se caía en bucle. La causa fue Turnip, a través de Zink, al crear una consulta de tiempo de la GPU (`GL_ARB_timer_query`). Con esas extensiones deshabilitadas, KDE Plasma levantó.
+
+Después vino el Wi-Fi: NetworkManager veía `wlan0` pero la dejaba sin administrar porque no tenía registro en udev. También quedaron andando un teclado en pantalla propio, SSH por Tailscale, Claude Code y la voz desde el slider, con Whisper para transcribir y Kokoro para contestar. Waydroid abrió aplicaciones de Android.
+
+## Día 75 (28/12)
+
+Prueba con datos móviles: el chip se registra en la red pero la llamada de datos falla. Se cambió el programa que habla con la radio para que cargue antes el perfil de datos, como hace Android; falta comprobarlo. El teclado en pantalla se rehízo con la disposición de Unexpected Keyboard y se sumó un modo mouse para usar la pantalla como panel táctil.
+
+Quedan dos problemas grandes: el teléfono calienta mucho con Plasma y las aplicaciones dentro de Waydroid van lentas.
