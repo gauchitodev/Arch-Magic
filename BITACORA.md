@@ -218,6 +218,6 @@ Después vino el Wi-Fi: NetworkManager veía `wlan0` pero la dejaba sin administ
 
 ## Día 75 (28/12)
 
-Prueba con datos móviles: el chip se registra en la red pero la llamada de datos falla. Se cambió el programa que habla con la radio para que cargue antes el perfil de datos, como hace Android; falta comprobarlo. El teclado en pantalla se rehízo con la disposición de Unexpected Keyboard y se sumó un modo mouse para usar la pantalla como panel táctil.
+Datos móviles: al principio el chip se registraba en la red pero la llamada de datos fallaba. Se cambió el programa que habla con la radio para que cargue antes el perfil de datos, como hace Android, y los datos funcionan. El teclado en pantalla se rehízo con la disposición de Unexpected Keyboard y se sumó un modo mouse para usar la pantalla como panel táctil.
 
 Quedan dos problemas grandes: el teléfono calienta mucho con Plasma y las aplicaciones dentro de Waydroid van lentas.

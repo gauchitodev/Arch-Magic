@@ -86,7 +86,7 @@ La etapa actual es que Arch ocupe toda la pantalla, con su propio systemd, sobre
 | 1. Desbloqueo (hecho) | Respaldo completo guardado fuera del teléfono, y después el bootloader. Se hizo desde RedMagicOS 10.0.9 con ZTE Family Toolbox 1.3.4 |
 | 2. Base nueva (hecho) | Firmware original 11.0.4 y después Evolution X (Android 17). Arch restaurado desde el respaldo. Llamadas, datos, cámara y huella se están comprobando en el uso diario |
 | 3. Kernel propio (hecho) | El kernel publicado, compilado en una PC sin cambios, corre en el teléfono desde el 18 de diciembre. Se graba por fastbootd, y las imágenes de arranque de fábrica de las dos ranuras (boot, init_boot, vendor_boot, dtbo, vbmeta) están respaldadas fuera del teléfono. Los cambios propios vienen después |
-| 4. Arch en pantalla completa (en curso) | Una imagen de Arch Linux ARM con KDE Plasma 6.8, que el [nx789j-linux](https://github.com/devnotcc/nx789j-linux) de devnotcc arranca desde un archivo en `/data` sin tocar ninguna partición. Android queda a un reinicio. Andan el escritorio, el Wi-Fi, SSH por Tailscale, Claude Code y la voz desde el slider. Los datos móviles todavía no conectan, no hay llamadas y el teléfono calienta mucho |
+| 4. Arch en pantalla completa (en curso) | Una imagen de Arch Linux ARM con KDE Plasma 6.8, que el [nx789j-linux](https://github.com/devnotcc/nx789j-linux) de devnotcc arranca desde un archivo en `/data` sin tocar ninguna partición. Android queda a un reinicio. Andan el escritorio, el Wi-Fi, los datos móviles, SSH por Tailscale, Claude Code y la voz desde el slider. No hay llamadas y el teléfono calienta mucho |
 | 5. Apps de Android en Arch (empezado) | [Waydroid](https://waydro.id), que corre Android en un contenedor. Abre aplicaciones, pero van lentas y los servicios de Google todavía no funcionan |
 
 <p align="center"><img src="capturas/plasma-acerca.jpg" width="300" alt="Preferencias de KDE, Acerca de este sistema: Arch Linux ARM, Plasma 6.8.4, kernel 6.6.92, Wayland, Adreno 830"><br><sub>Arch Linux ARM en pantalla completa en el teléfono (diciembre de 2026)</sub></p>
@@ -127,7 +127,7 @@ Al 28 de diciembre de 2026.
 | Arch en pantalla completa con KDE Plasma | Arranca en el teléfono desde el 27 de diciembre; en ajuste |
 | Teclado en pantalla y modo mouse táctil, en pantalla completa | Escritos; en prueba en el teléfono |
 | Waydroid, en pantalla completa | Abre aplicaciones; lento y sin los servicios de Google |
-| Datos móviles, en pantalla completa | El chip se registra; todavía sin conexión de datos |
+| Datos móviles, en pantalla completa | Funcionan |
 
 ## Riesgos y límites
 

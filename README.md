@@ -86,7 +86,7 @@ The current stage is Arch taking over the whole screen, with its own systemd, on
 | 1. Unlock (done) | A full backup stored off the phone, then the bootloader. Done from RedMagicOS 10.0.9 with ZTE Family Toolbox 1.3.4 |
 | 2. New base (done) | Stock firmware 11.0.4, then Evolution X (Android 17). Arch restored from the backup. Calls, data, camera and fingerprint are being checked in daily use |
 | 3. Custom kernel (done) | The published kernel, built on a PC without changes, has been running on the phone since December 18. It is written through fastbootd, and the stock boot images of both slots (boot, init_boot, vendor_boot, dtbo, vbmeta) are backed up off the phone. Changes of our own come later |
-| 4. Full-screen Arch (in progress) | An Arch Linux ARM image with KDE Plasma 6.8, started by devnotcc's [nx789j-linux](https://github.com/devnotcc/nx789j-linux) from a file in `/data` without touching any partition. Android stays one reboot away. Desktop, Wi-Fi, SSH over Tailscale, Claude Code and voice from the slider work. Mobile data does not connect yet, calls are not available and the phone gets very hot |
+| 4. Full-screen Arch (in progress) | An Arch Linux ARM image with KDE Plasma 6.8, started by devnotcc's [nx789j-linux](https://github.com/devnotcc/nx789j-linux) from a file in `/data` without touching any partition. Android stays one reboot away. Desktop, Wi-Fi, mobile data, SSH over Tailscale, Claude Code and voice from the slider work. Calls are not available and the phone gets very hot |
 | 5. Android apps inside Arch (started) | [Waydroid](https://waydro.id), which runs Android in a container. It opens apps, but they are slow and Google services do not work yet |
 
 <p align="center"><img src="capturas/plasma-acerca.jpg" width="300" alt="KDE System Settings, About this System: Arch Linux ARM, Plasma 6.8.4, kernel 6.6.92, Wayland, Adreno 830"><br><sub>Arch Linux ARM running full screen on the phone (December 2026)</sub></p>
@@ -127,7 +127,7 @@ As of December 28, 2026.
 | Full-screen Arch with KDE Plasma | Boots on the phone since December 27; still being tuned |
 | On-screen keyboard and touch mouse mode, full-screen Arch | Written; being tried on the phone |
 | Waydroid, full-screen Arch | Opens apps; slow, without working Google services |
-| Mobile data, full-screen Arch | The SIM registers; no data connection yet |
+| Mobile data, full-screen Arch | Working |
 
 ## Risks and limits
 
